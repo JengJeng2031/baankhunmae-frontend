@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
-import { getApiBase } from "@/lib/api-base";
+import { getClientBackendUrl } from "@/lib/client-backend";
 
 const COOKIE_MAX_AGE_SEC = 60 * 60 * 24 * 7;
 
@@ -18,7 +18,7 @@ export default function LoginPage() {
     setError(null);
     setLoading(true);
     try {
-      const res = await fetch(`${getApiBase()}/auth/login`, {
+      const res = await fetch(`${getClientBackendUrl()}/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
@@ -50,7 +50,8 @@ export default function LoginPage() {
 
   return (
     <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-background px-4 py-12">
-      <div className="w-full max-w-md rounded-2xl border border-brand/20 bg-white p-8 shadow-sm dark:border-brand/25 dark:bg-[#171916]">
+      <div className="mx-auto flex w-full max-w-7xl flex-col items-center">
+        <div className="w-full max-w-md rounded-2xl border border-brand/20 bg-white p-8 shadow-sm dark:border-brand/25 dark:bg-[#171916]">
         <h1 className="text-xl font-semibold tracking-tight text-foreground">
           Sign in
         </h1>
@@ -101,6 +102,7 @@ export default function LoginPage() {
             {loading ? "Signing in…" : "Sign in"}
           </button>
         </form>
+      </div>
       </div>
     </div>
   );

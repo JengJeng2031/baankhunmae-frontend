@@ -21,11 +21,18 @@ type Props = {
 
 export function FloorPlanRoom({ room }: Props) {
   const showIcon = room.status !== "vacant";
+  const priceLabel =
+    room.rentCycle === "daily"
+      ? `${room.priceBaht.toLocaleString("th-TH")} / วัน`
+      : `${room.priceBaht.toLocaleString("th-TH")} / เดือน`;
 
   return (
     <div className="flex min-w-0 flex-col items-center gap-2">
       <span className="max-w-full truncate text-center text-xs font-medium text-foreground sm:text-sm">
         {room.label}
+      </span>
+      <span className="text-[11px] font-medium text-foreground/60 sm:text-xs">
+        {priceLabel}
       </span>
       <Link
         href={`/dashboard/rooms/${room.id}`}

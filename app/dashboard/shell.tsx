@@ -40,7 +40,9 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             </Link>
           </nav>
         </aside>
-        <main className="min-h-0 flex-1 overflow-auto p-6">{children}</main>
+        <main className="min-h-0 flex-1 overflow-auto p-6">
+          <div className="mx-auto w-full max-w-7xl">{children}</div>
+        </main>
       </div>
     </div>
   );

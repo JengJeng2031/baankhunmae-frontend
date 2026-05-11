@@ -3,7 +3,7 @@ import { FloorPlan } from "./floor-plan";
 
 export default function DashboardPage() {
   return (
-    <div className="mx-auto max-w-6xl">
+    <div className="w-full">
       <header className="mb-8">
         <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
           <span className="text-brand">แผนผังห้อง</span>

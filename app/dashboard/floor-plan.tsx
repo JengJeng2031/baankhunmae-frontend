@@ -18,15 +18,16 @@ export async function FloorPlan() {
   const floorPlan = await fetchFloorPlan();
 
   return (
+    
     <div className="space-y-10">
       {floorPlan.map((section) => (
-        <section key={section.floor} className="space-y-4">
+        <section key={section.building.id} className="space-y-4">
           <div className="rounded-lg bg-neutral-200/90 px-4 py-2.5 dark:bg-neutral-800/90">
             <h2 className="text-base font-semibold text-foreground sm:text-lg">
-              ชั้นที่ {section.floor}
+              {section.building.name}
             </h2>
           </div>
-          <div className="grid grid-cols-4 gap-3 sm:gap-4 md:max-w-4xl md:gap-5 lg:max-w-5xl">
+          <div className="grid grid-cols-5 gap-2">
             {section.rooms.map((room) => (
               <FloorPlanRoom key={room.id} room={room} />
             ))}
