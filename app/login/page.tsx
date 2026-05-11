@@ -49,7 +49,11 @@ export default function LoginPage() {
         msg.toLowerCase().includes("network");
       setError(
         network
-          ? "Cannot reach the API. On Vercel set BACKEND_URL to your Railway HTTPS URL (same-origin proxy). Optionally set NEXT_PUBLIC_BACKEND_URL too, or enable CORS on Nest for your Vercel domain."
+          ? [
+              "Cannot reach the API.",
+              "Vercel: set BACKEND_URL to your Railway Nest URL for Production and Preview, redeploy. Delete NEXT_PUBLIC_BACKEND_URL if it is localhost.",
+              "If you call Railway directly (NEXT_PUBLIC_*), enable CORS on Nest (e.g. CORS_ALLOW_VERCEL=1).",
+            ].join(" ")
           : msg,
       );
     } finally {

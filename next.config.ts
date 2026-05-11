@@ -7,6 +7,13 @@ const backendBase = (
   ""
 ).replace(/\/+$/, "");
 
+if (process.env.VERCEL === "1" && !backendBase) {
+  throw new Error(
+    "[baankhunmae] Vercel build: set BACKEND_URL (or NEXT_PUBLIC_BACKEND_URL) to your Nest HTTPS URL " +
+      "(Project → Settings → Environment Variables). Enable it for Production **and** Preview if you use previews, then redeploy.",
+  );
+}
+
 const nextConfig: NextConfig = {
   async rewrites() {
     if (!backendBase) return [];
