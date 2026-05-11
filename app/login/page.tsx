@@ -2,12 +2,14 @@
 
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useStartNavigationLoading } from "@/components/navigation-loading";
 import { getClientBackendUrl } from "@/lib/client-backend";
 
 const COOKIE_MAX_AGE_SEC = 60 * 60 * 24 * 7;
 
 export default function LoginPage() {
   const router = useRouter();
+  const startNavLoading = useStartNavigationLoading();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -39,6 +41,7 @@ export default function LoginPage() {
       if (!access) throw new Error("No access token in response");
 
       document.cookie = `access_token=${encodeURIComponent(access)}; Path=/; Max-Age=${COOKIE_MAX_AGE_SEC}; SameSite=Lax`;
+      startNavLoading();
       router.push("/dashboard");
       router.refresh();
     } catch (err) {

@@ -5,7 +5,11 @@
   --brand-hover: #7a8f5c;
   --brand-foreground: #fafdf8;
   --brand-muted: #e6ebdd;
-  --background: #f5f7f1;
+  /* Light chrome: soft green tint (lighter than solid brand) */
+  --shell: #f5f8f1;
+  --shell-border: #e2ead8;
+  --shell-hover: #edf3e6;
+  --background: #ffffff;
   --foreground: #1d2119;
 }
 
@@ -16,6 +20,9 @@
   --color-brand-hover: var(--brand-hover);
   --color-brand-foreground: var(--brand-foreground);
   --color-brand-muted: var(--brand-muted);
+  --color-shell: var(--shell);
+  --color-shell-border: var(--shell-border);
+  --color-shell-hover: var(--shell-hover);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -24,7 +31,10 @@
   :root {
     --brand-hover: #9aaf81;
     --brand-muted: #2a3126;
-    --background: #121510;
+    --shell: #252d20;
+    --shell-border: #3a4534;
+    --shell-hover: #2d3628;
+    --background: #141814;
     --foreground: #e8ebe3;
   }
 }
@@ -32,4 +42,100 @@
 body {
   background: var(--background);
   color: var(--foreground);
+}
+
+@keyframes nav-loading-shimmer {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(420%);
+  }
+}
+
+.nav-loading-shimmer {
+  animation: nav-loading-shimmer 1.1s ease-in-out infinite;
+}
+
+/* Motion: subtle on real controls only. No global link/card scale (renter lists, floor plan, etc.). */
+@media (prefers-reduced-motion: no-preference) {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary {
+    transform-origin: center;
+    transition:
+      transform 0.18s ease-out,
+      box-shadow 0.18s ease,
+      opacity 0.18s ease,
+      background-color 0.18s ease,
+      border-color 0.18s ease,
+      color 0.18s ease,
+      filter 0.18s ease;
+  }
+
+  button:not(:disabled):is(:hover, :focus-visible),
+  [role="button"]:not([aria-disabled="true"]):is(:hover, :focus-visible),
+  summary:is(:hover, :focus-visible) {
+    transform: scale(1.02);
+  }
+
+  button:not(:disabled):active,
+  [role="button"]:not([aria-disabled="true"]):active,
+  summary:active {
+    transform: scale(0.99);
+    transition-duration: 0.08s;
+  }
+
+  input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not(
+      [type="range"]
+    ),
+  textarea,
+  select {
+    transition:
+      border-color 0.18s ease,
+      box-shadow 0.2s ease,
+      outline-color 0.18s ease,
+      background-color 0.18s ease;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button,
+  [role="button"],
+  summary,
+  input,
+  textarea,
+  select,
+  a.motion-emphasis {
+    transition-duration: 0.01ms !important;
+  }
+
+  button:is(:hover, :focus, :focus-visible, :active),
+  [role="button"]:is(:hover, :focus, :focus-visible, :active),
+  summary:is(:hover, :focus, :focus-visible, :active),
+  input:is(:hover, :focus, :focus-visible, :active),
+  textarea:is(:hover, :focus, :focus-visible, :active),
+  select:is(:hover, :focus, :focus-visible, :active),
+  a.motion-emphasis:is(:hover, :focus, :focus-visible, :active) {
+    transform: none !important;
+  }
+}
+
+/* Optional: tiny emphasis for inline text links only (add class yourself). */
+@media (prefers-reduced-motion: no-preference) {
+  a.motion-emphasis:not([tabindex="-1"]) {
+    transition:
+      transform 0.18s ease-out,
+      opacity 0.18s ease,
+      color 0.18s ease;
+  }
+
+  a.motion-emphasis:not([tabindex="-1"]):is(:hover, :focus-visible) {
+    transform: scale(1.02);
+  }
+
+  a.motion-emphasis:not([tabindex="-1"]):active {
+    transform: scale(0.99);
+    transition-duration: 0.08s;
+  }
 }
