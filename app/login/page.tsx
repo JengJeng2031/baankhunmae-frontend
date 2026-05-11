@@ -42,7 +42,16 @@ export default function LoginPage() {
       router.push("/dashboard");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Login failed");
+      const msg = err instanceof Error ? err.message : String(err);
+      const network =
+        err instanceof TypeError ||
+        msg === "Failed to fetch" ||
+        msg.toLowerCase().includes("network");
+      setError(
+        network
+          ? "Cannot reach the API. On Vercel set BACKEND_URL to your Railway HTTPS URL (same-origin proxy). Optionally set NEXT_PUBLIC_BACKEND_URL too, or enable CORS on Nest for your Vercel domain."
+          : msg,
+      );
     } finally {
       setLoading(false);
     }
