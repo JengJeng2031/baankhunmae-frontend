@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { clientAuthHeaders } from "@/lib/client-auth-headers";
 import { getClientBackendUrl } from "@/lib/client-backend";
 
 export type RenterCardRental = {
@@ -40,7 +41,7 @@ export function RoomRenterCards({ roomId, rentals }: Props) {
     try {
       const res = await fetch(
         `${getClientBackendUrl()}/rooms/${encodeURIComponent(roomId)}/rentals/${encodeURIComponent(rentalId)}`,
-        { method: "DELETE" },
+        { method: "DELETE", headers: { ...clientAuthHeaders() } },
       );
       if (!res.ok) {
         const body = await res.json().catch(() => null);

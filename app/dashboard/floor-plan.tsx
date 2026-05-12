@@ -1,15 +1,12 @@
-import { getServerBackendUrl } from "@/lib/server-backend";
+import { backendFetch } from "@/lib/server-backend-fetch";
 import { FloorPlanRoom } from "./floor-plan-room";
 import type { FloorSection } from "./floor-plan-data";
 
 async function fetchFloorPlan(): Promise<FloorSection[]> {
-  const res = await fetch(
-    `${getServerBackendUrl()}/rooms/floors`,
-    { cache: "no-store" },
-  );
+  const res = await backendFetch("/rooms/floors");
   if (!res.ok) {
     throw new Error(
-      `Failed to load floor plan (${res.status}). Start Nest on ${getServerBackendUrl()} and run prisma seed.`,
+      `Failed to load floor plan (${res.status}). ล็อกอินใหม่หรือตรวจสอบว่า API รันอยู่`,
     );
   }
   return res.json() as Promise<FloorSection[]>;

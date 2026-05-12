@@ -1,15 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getServerBackendUrl } from "@/lib/server-backend";
+import { backendFetch } from "@/lib/server-backend-fetch";
 import { RenterEditForm } from "./renter-edit-form";
 
 type Props = { params: Promise<{ id: string; rentalId: string }> };
 
 export default async function RenterEditPage({ params }: Props) {
   const { id: roomId, rentalId } = await params;
-  const res = await fetch(
-    `${getServerBackendUrl()}/rooms/${encodeURIComponent(roomId)}/rentals/${encodeURIComponent(rentalId)}`,
-    { cache: "no-store" },
+  const res = await backendFetch(
+    `/rooms/${encodeURIComponent(roomId)}/rentals/${encodeURIComponent(rentalId)}`,
   );
   if (res.status === 404) notFound();
   if (!res.ok) throw new Error(`Failed to load renter (${res.status})`);

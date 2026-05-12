@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
 function backendBase(): string {
@@ -8,8 +9,15 @@ function backendBase(): string {
 }
 
 export async function GET() {
+  const c = await cookies();
+  const raw = c.get("access_token")?.value;
+  const headers: Record<string, string> = {};
+  if (raw) {
+    headers.Authorization = `Bearer ${decodeURIComponent(raw)}`;
+  }
   const res = await fetch(`${backendBase()}/rooms/floors`, {
     cache: "no-store",
+    headers,
   });
   const body = await res.text();
   return new NextResponse(body, {

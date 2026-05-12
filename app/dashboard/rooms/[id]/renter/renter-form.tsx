@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import { clientAuthHeaders } from "@/lib/client-auth-headers";
 import { getClientBackendUrl } from "@/lib/client-backend";
 
 type TitleTh = "นาย" | "นางสาว" | "นาง";
@@ -207,7 +208,7 @@ export function RenterForm({ roomId }: Props) {
 
       const res = await fetch(
         `${getClientBackendUrl()}/rooms/${encodeURIComponent(roomId)}/rentals`,
-        { method: "POST", body: fd },
+        { method: "POST", headers: { ...clientAuthHeaders() }, body: fd },
       );
       if (!res.ok) {
         const body = await res.json().catch(() => null);

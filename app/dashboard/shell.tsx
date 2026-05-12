@@ -3,13 +3,29 @@
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useStartNavigationLoading } from "@/components/navigation-loading";
+
+function navItemClass(active: boolean) {
+  return [
+    "rounded-lg border-l-[3px] px-3 py-2.5 text-sm font-medium transition-colors",
+    active
+      ? "border-brand bg-brand/12 text-foreground dark:bg-brand/15 dark:text-[#dde6c8]"
+      : "border-transparent text-foreground/80 hover:bg-black/5 hover:text-foreground dark:hover:bg-white/[0.06]",
+  ].join(" ");
+}
 
 export function DashboardShell({ children }: { children: ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
   const startNavLoading = useStartNavigationLoading();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const floorActive =
+    pathname === "/dashboard" || pathname === "/dashboard/";
+  const overviewActive = pathname.startsWith("/dashboard/overview");
+  const auditActive = pathname.startsWith("/dashboard/audit");
+  const privacyActive = pathname.startsWith("/dashboard/privacy");
 
   useEffect(() => {
     if (!sidebarOpen) return;
@@ -144,9 +160,30 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             <Link
               href="/dashboard"
               onClick={() => setSidebarOpen(false)}
-              className="rounded-lg border-l-[3px] border-brand bg-brand/12 px-3 py-2.5 text-sm font-medium text-foreground dark:bg-brand/15 dark:text-[#dde6c8]"
+              className={navItemClass(floorActive)}
             >
               แผนผังห้อง
+            </Link>
+            <Link
+              href="/dashboard/overview"
+              onClick={() => setSidebarOpen(false)}
+              className={navItemClass(overviewActive)}
+            >
+              ภาพรวม
+            </Link>
+            <Link
+              href="/dashboard/audit"
+              onClick={() => setSidebarOpen(false)}
+              className={navItemClass(auditActive)}
+            >
+              ประวัติ / Audit
+            </Link>
+            <Link
+              href="/dashboard/privacy"
+              onClick={() => setSidebarOpen(false)}
+              className={navItemClass(privacyActive)}
+            >
+              นโยบายข้อมูลส่วนบุคคล
             </Link>
           </nav>
         </aside>

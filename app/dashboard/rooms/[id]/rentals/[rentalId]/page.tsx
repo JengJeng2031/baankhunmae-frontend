@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getServerBackendUrl } from "@/lib/server-backend";
+import { fileProxySrc } from "@/lib/file-proxy-url";
+import { backendFetch } from "@/lib/server-backend-fetch";
 
 type Props = {
   params: Promise<{ id: string; rentalId: string }>;
@@ -8,10 +9,8 @@ type Props = {
 
 export default async function RentalDetailPage({ params }: Props) {
   const { id: roomId, rentalId } = await params;
-  const apiBase = getServerBackendUrl();
-  const res = await fetch(
-    `${getServerBackendUrl()}/rooms/${encodeURIComponent(roomId)}/rentals/${encodeURIComponent(rentalId)}`,
-    { cache: "no-store" },
+  const res = await backendFetch(
+    `/rooms/${encodeURIComponent(roomId)}/rentals/${encodeURIComponent(rentalId)}`,
   );
   if (res.status === 404) notFound();
   if (!res.ok) throw new Error(`Failed to load renter (${res.status})`);
@@ -54,7 +53,7 @@ export default async function RentalDetailPage({ params }: Props) {
 
   const r = data.renter;
   function fileSrc(path: string) {
-    return `${apiBase}${path.startsWith("/") ? "" : "/"}${path}`;
+    return fileProxySrc(path);
   }
   const fullName = `${r.title}${r.firstName} ${r.lastName}`;
   const birthIso = `${String(r.birthYear).padStart(4, "0")}-${String(r.birthMonth).padStart(2, "0")}-${String(r.birthDay).padStart(2, "0")}`;

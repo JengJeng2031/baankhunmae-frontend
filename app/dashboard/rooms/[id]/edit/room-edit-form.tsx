@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { clientAuthHeaders } from "@/lib/client-auth-headers";
 import { getClientBackendUrl } from "@/lib/client-backend";
 
 type Props = {
@@ -27,7 +28,10 @@ export function RoomEditForm({ roomId, initial }: Props) {
         `${getClientBackendUrl()}/rooms/${encodeURIComponent(roomId)}`,
         {
           method: "PATCH",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            ...clientAuthHeaders(),
+          },
           body: JSON.stringify({ rentCycle, priceBaht }),
         },
       );

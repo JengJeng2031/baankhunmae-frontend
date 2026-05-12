@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getServerBackendUrl } from "@/lib/server-backend";
+import { backendFetch } from "@/lib/server-backend-fetch";
 import type { RoomStatus } from "../../floor-plan-data";
 import { RoomRenterCards, type RenterCardRental } from "./room-renter-cards";
 
@@ -21,10 +21,7 @@ function statusLabelTh(status: RoomStatus): string {
 
 export default async function RoomDetailPage({ params }: Props) {
   const { id } = await params;
-  const res = await fetch(
-    `${getServerBackendUrl()}/rooms/${encodeURIComponent(id)}`,
-    { cache: "no-store" },
-  );
+  const res = await backendFetch(`/rooms/${encodeURIComponent(id)}`);
   if (res.status === 404) notFound();
   if (!res.ok) {
     throw new Error(`Failed to load room (${res.status})`);

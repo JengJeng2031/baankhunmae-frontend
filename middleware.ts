@@ -19,6 +19,10 @@ export function middleware(req: NextRequest) {
     return NextResponse.redirect(new URL(LOGIN, req.url));
   }
 
+  if (path.startsWith("/api/files") && !authed) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
   if (path === LOGIN && authed) {
     return NextResponse.redirect(new URL("/dashboard", req.url));
   }
@@ -27,5 +31,5 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/login", "/dashboard", "/dashboard/:path*"],
+  matcher: ["/", "/login", "/dashboard", "/dashboard/:path*", "/api/files/:path*"],
 };

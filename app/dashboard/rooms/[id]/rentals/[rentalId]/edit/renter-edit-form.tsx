@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { clientAuthHeaders } from "@/lib/client-auth-headers";
 import { getClientBackendUrl } from "@/lib/client-backend";
 
 const MAX_VEHICLE_PHOTOS = 10;
@@ -317,7 +318,10 @@ export function RenterEditForm({
         `${getClientBackendUrl()}/rooms/${encodeURIComponent(roomId)}/rentals/${encodeURIComponent(rentalId)}/renter`,
         {
           method: "PATCH",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            ...clientAuthHeaders(),
+          },
           body: JSON.stringify(body),
         },
       );
@@ -355,7 +359,7 @@ export function RenterEditForm({
           for (const file of batch) fd.append("files", file);
           const up = await fetch(
             `${getClientBackendUrl()}/rooms/${encodeURIComponent(roomId)}/rentals/${encodeURIComponent(rentalId)}/vehicles/${encodeURIComponent(ids[i]!)}/photos`,
-            { method: "POST", body: fd },
+            { method: "POST", headers: { ...clientAuthHeaders() }, body: fd },
           );
           if (!up.ok) {
             const pu = await up.json().catch(() => null);
