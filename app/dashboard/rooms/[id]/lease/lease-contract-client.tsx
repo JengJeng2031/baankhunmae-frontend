@@ -383,7 +383,7 @@ export function LeaseContractClient({
         <p className="text-sm text-foreground/70">
           ยังไม่มีผู้เข้าพักในห้องนี้ — เพิ่มผู้เข้าพักจากเมนู{" "}
           <strong className="font-semibold text-foreground">ภาพรวมห้อง</strong>{" "}
-          ก่อน จึงจะบันทึกสัญญาเช่า มิเตอร์ และใบเสร็จได้
+          ก่อน จึงจะบันทึกมิเตอร์และหลักฐานเอกสารในหน้านี้ได้
         </p>
         <div className="mt-6 flex justify-center">
           <DashboardBackLink
