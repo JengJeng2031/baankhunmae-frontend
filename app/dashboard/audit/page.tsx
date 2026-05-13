@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DashboardBackLink } from "@/components/dashboard-back-link";
 import { backendFetch } from "@/lib/server-backend-fetch";
 
 type AuditItem = {
@@ -63,6 +64,12 @@ export default async function AuditPage() {
 
   return (
     <div className="w-full">
+      <div className="mb-6">
+        <DashboardBackLink
+          href="/dashboard/overview"
+          destinationHint="ภาพรวม · สรุปตัวเลขห้อง"
+        />
+      </div>
       <header className="mb-8">
         <h1 className="text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
           <span className="text-brand">ประวัติ / Audit</span>
@@ -132,13 +139,7 @@ export default async function AuditPage() {
       )}
 
       <p className="mt-8 text-center text-xs text-foreground/50">
-        แสดงล่าสุด 80 รายการ —{" "}
-        <Link
-          href="/dashboard/overview"
-          className="text-brand underline decoration-brand/30 underline-offset-2"
-        >
-          ไปหน้าภาพรวม
-        </Link>
+        แสดงล่าสุด 80 รายการ
       </p>
     </div>
   );

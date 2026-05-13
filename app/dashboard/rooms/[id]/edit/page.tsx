@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { DashboardBackLink } from "@/components/dashboard-back-link";
 import { backendFetch } from "@/lib/server-backend-fetch";
 import { RoomEditForm } from "./room-edit-form";
 
@@ -20,14 +20,11 @@ export default async function RoomEditPage({ params }: Props) {
 
   return (
     <div className="w-full">
-      <div className="mb-2 ">
-        <Link
-          href={`/dashboard/rooms/${room.id}`}
-          className="inline-flex items-center gap-2 rounded-md px-1 py-1 text-sm font-medium text-brand hover:text-brand-hover"
-        >
-          <i className="fa-solid fa-angle-left" aria-hidden="true" />
-          <span>กลับ</span>
-        </Link>
+      <div className="mb-5">
+        <DashboardBackLink
+          href={`/dashboard/rooms/${encodeURIComponent(room.id)}`}
+          destinationHint={`${room.building.name} · ภาพรวมห้อง ${room.label}`}
+        />
       </div>
       <p className="text-sm text-foreground/60">{room.building.name}</p>
       <h1 className="mt-2 text-2xl font-semibold text-foreground">

@@ -1,5 +1,3 @@
-import Link from "next/link";
-
 export default function PrivacyPolicyPage() {
   return (
     <div className="w-full max-w-3xl">
@@ -66,14 +64,6 @@ export default function PrivacyPolicyPage() {
         </section>
       </div>
 
-      <p className="mt-10 text-center text-sm text-foreground/55">
-        <Link
-          href="/dashboard"
-          className="text-brand underline decoration-brand/30 underline-offset-2 hover:text-brand-hover"
-        >
-          กลับแดชบอร์ด
-        </Link>
-      </p>
     </div>
   );
 }

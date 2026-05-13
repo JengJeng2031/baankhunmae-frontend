@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { DashboardBackLink } from "@/components/dashboard-back-link";
+import { ImagePreviewGrid } from "@/components/image-preview-grid";
 import { fileProxySrc } from "@/lib/file-proxy-url";
 import { backendFetch } from "@/lib/server-backend-fetch";
 
@@ -19,6 +21,8 @@ export default async function RentalDetailPage({ params }: Props) {
     id: string;
     startedAt: string;
     endedAt: string | null;
+    leaseTermMonths?: number;
+    leaseExpectedEndAt?: string;
     room: { id: string; label: string; buildingName: string };
     renter: {
       title: string;
@@ -57,17 +61,22 @@ export default async function RentalDetailPage({ params }: Props) {
   }
   const fullName = `${r.title}${r.firstName} ${r.lastName}`;
   const birthIso = `${String(r.birthYear).padStart(4, "0")}-${String(r.birthMonth).padStart(2, "0")}-${String(r.birthDay).padStart(2, "0")}`;
+  const leaseMonths = data.leaseTermMonths ?? 12;
+  const leaseEndLabel = data.leaseExpectedEndAt
+    ? new Date(data.leaseExpectedEndAt).toLocaleDateString("th-TH", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      })
+    : null;
 
   return (
     <div className="w-full">
-      <div className="mb-2">
-        <Link
+      <div className="mb-5">
+        <DashboardBackLink
           href={`/dashboard/rooms/${encodeURIComponent(roomId)}`}
-          className="inline-flex items-center gap-2 rounded-md px-1 py-1 text-sm font-medium text-brand hover:text-brand-hover"
-        >
-          <i className="fa-solid fa-angle-left" aria-hidden="true" />
-          <span>กลับ</span>
-        </Link>
+          destinationHint={`${data.room.buildingName} · ห้อง ${data.room.label}`}
+        />
       </div>
       <p className="text-sm text-foreground/60">
         {data.room.buildingName} · ห้อง {data.room.label}
@@ -82,6 +91,19 @@ export default async function RentalDetailPage({ params }: Props) {
           timeStyle: "short",
         })}
       </p>
+      {!data.endedAt ? (
+        <p className="mt-2 text-sm text-foreground/60">
+          สัญญาเช่า{" "}
+          <span className="font-semibold text-foreground">{leaseMonths} เดือน</span>
+          {leaseEndLabel ? (
+            <>
+              {" "}
+              · สิ้นสุดโดยประมาณ{" "}
+              <span className="font-medium text-foreground">{leaseEndLabel}</span>
+            </>
+          ) : null}
+        </p>
+      ) : null}
       {data.endedAt ? (
         <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
           สิ้นสุดการเช่าเมื่อ{" "}
@@ -135,25 +157,13 @@ export default async function RentalDetailPage({ params }: Props) {
             <p className="mb-3 text-xs font-medium text-foreground/55">
               รูปบัตรประชาชน / เอกสารที่แนบ
             </p>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
-              {r.documentImages.map((d, idx) => (
-                <a
-                  key={d.id}
-                  href={fileSrc(d.path)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="overflow-hidden rounded-lg border border-neutral-200 bg-neutral-50 dark:border-white/10 dark:bg-white/[0.03]"
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={fileSrc(d.path)}
-                    alt={`เอกสาร ${idx + 1}`}
-                    className="h-36 w-full object-contain object-center hover:opacity-95"
-                  />
-                  <span className="sr-only">เปิดรูปเต็ม {idx + 1}</span>
-                </a>
-              ))}
-            </div>
+            <ImagePreviewGrid
+              items={r.documentImages.map((d, idx) => ({
+                id: d.id,
+                src: fileSrc(d.path),
+                alt: `เอกสาร ${idx + 1}`,
+              }))}
+            />
           </div>
         ) : null}
       </section>
@@ -226,25 +236,13 @@ export default async function RentalDetailPage({ params }: Props) {
                     <p className="mb-3 text-xs font-medium text-foreground/55">
                       รูปยานพาหนะ
                     </p>
-                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
-                      {v.photoImages.map((ph, pix) => (
-                        <a
-                          key={ph.id}
-                          href={fileSrc(ph.path)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="overflow-hidden rounded-lg border border-neutral-200 bg-neutral-50 dark:border-white/10 dark:bg-white/[0.03]"
-                        >
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={fileSrc(ph.path)}
-                            alt={`รูปรถ ${pix + 1}`}
-                            className="h-36 w-full object-contain object-center hover:opacity-95"
-                          />
-                          <span className="sr-only">เปิดรูปเต็ม {pix + 1}</span>
-                        </a>
-                      ))}
-                    </div>
+                    <ImagePreviewGrid
+                      items={v.photoImages.map((ph, pix) => ({
+                        id: ph.id,
+                        src: fileSrc(ph.path),
+                        alt: `รูปรถ ${pix + 1}`,
+                      }))}
+                    />
                   </div>
                 ) : null}
               </li>

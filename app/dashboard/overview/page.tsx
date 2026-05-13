@@ -133,14 +133,6 @@ export default async function OverviewPage() {
         </ul>
       </section>
 
-      <p className="mt-8 text-center text-xs text-foreground/50">
-        <Link
-          href="/dashboard"
-          className="text-brand underline decoration-brand/30 underline-offset-2 hover:text-brand-hover"
-        >
-          กลับแผนผังห้อง
-        </Link>
-      </p>
     </div>
   );
 }

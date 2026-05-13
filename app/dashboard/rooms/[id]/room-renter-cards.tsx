@@ -5,10 +5,15 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { clientAuthHeaders } from "@/lib/client-auth-headers";
 import { getClientBackendUrl } from "@/lib/client-backend";
+import { swalAlert, swalConfirm } from "@/lib/swal";
 
 export type RenterCardRental = {
   id: string;
   startedAt: string;
+  /** ระยะสัญญา (เดือน) — 6 / 12 / 24 */
+  leaseTermMonths?: number;
+  /** ISO — วันสิ้นสุดสัญญาโดยประมาณจากระบบ */
+  leaseExpectedEndAt?: string | null;
   renter: {
     id: string;
     title: string;
@@ -18,6 +23,15 @@ export type RenterCardRental = {
     phone: string;
   };
   vehicles: { id: string; type: string; plateNumber: string }[];
+  /** สัญญาเช่า — จาก API เมื่อโหลดห้อง */
+  waterMeterOnMoveIn?: number | null;
+  electricMeterOnMoveIn?: number | null;
+  leaseDocuments?: {
+    invoice: string | null;
+    moveInReceipt: string | null;
+    depositReceipt: string | null;
+    paymentReceipt: string | null;
+  };
 };
 
 type Props = {
@@ -32,11 +46,11 @@ export function RoomRenterCards({ roomId, rentals }: Props) {
   const canAddMore = rentals.length < maxPeople;
 
   async function removeRental(rentalId: string) {
-    if (
-      !confirm("ยืนยันลบผู้เช่ารายนี้ออกจากห้อง? (ข้อมูลผู้เช่ายังอยู่ในระบบ)")
-    ) {
-      return;
-    }
+    const ok = await swalConfirm(
+      "ผู้เช่ารายนี้จะถูกลบออกจากห้อง (ข้อมูลผู้เช่ายังอยู่ในระบบ)",
+      "ลบผู้เข้าพักออกจากห้อง?",
+    );
+    if (!ok) return;
     setBusyId(rentalId);
     try {
       const res = await fetch(
@@ -49,7 +63,7 @@ export function RoomRenterCards({ roomId, rentals }: Props) {
           typeof body?.message === "string"
             ? body.message
             : `ลบไม่สำเร็จ (${res.status})`;
-        alert(msg);
+        void swalAlert(msg, "error");
         return;
       }
       router.refresh();

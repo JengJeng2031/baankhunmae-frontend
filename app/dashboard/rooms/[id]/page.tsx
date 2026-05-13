@@ -42,23 +42,8 @@ export default async function RoomDetailPage({ params }: Props) {
   const canAddMore = renters.length < maxOccupants;
 
   return (
-    <div className="w-full pb-10 text-center">
-      <div className="mb-2 text-left">
-        <Link
-          href="/dashboard"
-          className="inline-flex items-center gap-2 rounded-md px-1 py-1 text-sm font-medium text-brand hover:text-brand-hover"
-        >
-          <i className="fa-solid fa-angle-left" aria-hidden="true" />
-          <span>กลับ</span>
-        </Link>
-      </div>
-      <p className="text-sm text-foreground/60">
-        {room.building.name} · ห้อง {room.label}
-      </p>
-      <h1 className="mt-2 text-2xl font-semibold text-foreground">
-        ห้อง {room.label}
-      </h1>
-      <p className="mt-3 text-sm font-medium text-brand">
+    <div className="w-full text-center">
+      <p className="mt-4 text-sm font-medium text-brand">
         {statusLabelTh(room.status)}
       </p>
 

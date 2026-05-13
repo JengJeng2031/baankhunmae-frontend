@@ -16,6 +16,12 @@ type VehicleForm = {
 };
 
 type Props = { roomId: string };
+
+function todayIsoDate(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 const MAX_FILES = 10;
 const MAX_FILE_SIZE_MB = 5;
 const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
@@ -67,6 +73,19 @@ export function RenterForm({ roomId }: Props) {
     const m = String(d.getMonth() + 1).padStart(2, "0");
     const day = String(d.getDate()).padStart(2, "0");
     return `${y}-${m}-${day}`;
+  }, []);
+
+  const [moveInDate, setMoveInDate] = useState(todayIsoDate);
+  const [leaseTermMonths, setLeaseTermMonths] = useState<6 | 12 | 24>(12);
+
+  const { minMoveInIso, maxMoveInIso } = useMemo(() => {
+    const min = new Date();
+    min.setFullYear(min.getFullYear() - 10);
+    const max = new Date();
+    max.setFullYear(max.getFullYear() + 2);
+    const fmt = (d: Date) =>
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    return { minMoveInIso: fmt(min), maxMoveInIso: fmt(max) };
   }, []);
 
   function validateAndMergeFiles(existing: File[], incoming: File[]) {
@@ -178,6 +197,9 @@ export function RenterForm({ roomId }: Props) {
       fd.set("district", district);
       fd.set("province", province);
       fd.set("postalCode", postalCode.trim());
+
+      fd.set("startedAt", moveInDate);
+      fd.set("leaseTermMonths", String(leaseTermMonths));
 
       const vehiclesPayload: VehicleForm[] = [];
       if (plateNumber.trim()) {
@@ -422,6 +444,72 @@ export function RenterForm({ roomId }: Props) {
               onChange={(e) => setPostalCode(e.target.value.replace(/[^\d]/g, ""))}
               required
             />
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-brand/25 bg-brand-muted/30 p-4 dark:border-brand/35 dark:bg-brand/10">
+          <h3 className="text-sm font-semibold text-foreground">
+            ข้อมูลสัญญาเช่า
+          </h3>
+          <p className="mt-1 text-xs leading-relaxed text-foreground/60">
+            กำหนดวันเริ่มเข้าพักและระยะสัญญา — ข้อมูลนี้ใช้แสดงในห้องและรองรับการสร้างเอกสารสัญญา
+            (PDF) ในอนาคต
+          </p>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div className="sm:col-span-1">
+              <label className="block text-sm font-semibold text-foreground">
+                วันที่เริ่มเข้าพัก (ค.ศ.)
+              </label>
+              <p className="mt-1 text-[11px] text-foreground/50">
+                ไม่บังคับให้เป็นวันนี้ — บันทึกย้อนหลังหรือนัดล่วงหน้าได้
+              </p>
+              <div className="relative mt-2 max-w-xs">
+                <input
+                  className="renter-date-input w-full rounded-lg border border-neutral-300 bg-white py-2.5 pl-10 pr-3 text-sm text-foreground dark:border-white/10 dark:bg-neutral-900"
+                  type="date"
+                  value={moveInDate}
+                  min={minMoveInIso}
+                  max={maxMoveInIso}
+                  onChange={(e) => setMoveInDate(e.target.value)}
+                  required
+                />
+                <span
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-foreground/50"
+                  aria-hidden
+                >
+                  <i className="fa-solid fa-calendar-days" />
+                </span>
+              </div>
+            </div>
+            <div className="sm:col-span-2">
+              <span className="block text-sm font-semibold text-foreground">
+                ระยะสัญญาเช่า
+              </span>
+              <p className="mt-1 text-[11px] text-foreground/50">
+                เลือก 6 / 12 / 24 เดือน (ระบบใช้คำนวณวันสิ้นสุดสัญญาโดยประมาณ)
+              </p>
+              <div className="mt-3 flex flex-wrap gap-3">
+                {([6, 12, 24] as const).map((m) => (
+                  <label
+                    key={m}
+                    className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
+                      leaseTermMonths === m
+                        ? "border-brand bg-brand/15 text-foreground dark:bg-brand/25"
+                        : "border-neutral-200 bg-white text-foreground/80 hover:border-brand/40 dark:border-white/15 dark:bg-neutral-900"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="leaseTermMonths"
+                      className="accent-brand"
+                      checked={leaseTermMonths === m}
+                      onChange={() => setLeaseTermMonths(m)}
+                    />
+                    {m} เดือน
+                  </label>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
 
