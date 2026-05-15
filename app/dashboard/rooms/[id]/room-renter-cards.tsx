@@ -21,6 +21,12 @@ export type RenterCardRental = {
     lastName: string;
     nickname: string | null;
     phone: string;
+    nationalId?: string;
+    addressLine?: string;
+    subdistrict?: string;
+    district?: string;
+    province?: string;
+    postalCode?: string;
   };
   vehicles: { id: string; type: string; plateNumber: string }[];
   /** สัญญาเช่า — จาก API เมื่อโหลดห้อง */

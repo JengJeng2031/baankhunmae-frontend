@@ -3,7 +3,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import type { LeasePrintData } from "./lease-contract-print-document";
+import { LeaseContractPreviewModal } from "./lease-contract-preview-modal";
 import { DashboardBackLink } from "@/components/dashboard-back-link";
+import { FontAwesomeIcon } from "@/components/font-awesome-icon";
 import { ImagePreviewGrid } from "@/components/image-preview-grid";
 import { clientAuthHeaders } from "@/lib/client-auth-headers";
 import { getClientBackendUrl } from "@/lib/client-backend";
@@ -169,9 +172,9 @@ function LeaseDocDisclosure({
         className="flex w-full items-start gap-3 px-4 py-4 text-left transition-colors hover:bg-brand/[0.06] dark:hover:bg-white/[0.04]"
       >
         <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand/15 text-brand dark:bg-brand/25">
-          <i
-            className={`fa-solid fa-chevron-down text-xs transition-transform duration-300 ${open ? "rotate-180" : ""}`}
-            aria-hidden
+          <FontAwesomeIcon
+            icon="fa-chevron-down"
+            className={`text-xs transition-transform duration-300 ${open ? "rotate-180" : ""}`}
           />
         </span>
         <span className="min-w-0 flex-1">
@@ -242,6 +245,86 @@ function LeaseDocDisclosure({
         </div>
       </div>
     </div>
+  );
+}
+
+function buildLeasePrintData(
+  rental: LeaseRental,
+  buildingName: string,
+  roomLabel: string,
+  inventoryNames: string[],
+): LeasePrintData | null {
+  const r = rental.renter;
+  if (
+    !r.nationalId ||
+    !r.addressLine ||
+    !r.subdistrict ||
+    !r.district ||
+    !r.province ||
+    !r.postalCode
+  ) {
+    return null;
+  }
+  return {
+    buildingName,
+    roomLabel,
+    leaseTermMonths: rental.leaseTermMonths ?? 12,
+    startedAt: rental.startedAt,
+    leaseExpectedEndAt: rental.leaseExpectedEndAt,
+    waterMeterOnMoveIn: rental.waterMeterOnMoveIn,
+    electricMeterOnMoveIn: rental.electricMeterOnMoveIn,
+    inventoryNames,
+    renter: {
+      title: r.title,
+      firstName: r.firstName,
+      lastName: r.lastName,
+      phone: r.phone,
+      nationalId: r.nationalId,
+      addressLine: r.addressLine,
+      subdistrict: r.subdistrict,
+      district: r.district,
+      province: r.province,
+      postalCode: r.postalCode,
+    },
+  };
+}
+
+function LeasePreviewButton({
+  printData,
+  tenantFileLabel,
+  onMissingData,
+}: {
+  printData: LeasePrintData | null;
+  tenantFileLabel: string;
+  onMissingData: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          if (!printData) {
+            onMissingData();
+            return;
+          }
+          setOpen(true);
+        }}
+        className="inline-flex items-center gap-2 rounded-lg border border-brand/40 bg-brand/10 px-4 py-2 text-sm font-semibold text-brand hover:bg-brand/20 dark:border-brand/50 dark:bg-brand/15"
+      >
+        <FontAwesomeIcon icon="fa-file-pdf" className="text-xs" />
+        ดูตัวอย่างสัญญา / พิมพ์
+      </button>
+      {open && printData ? (
+        <LeaseContractPreviewModal
+          open={open}
+          printData={printData}
+          fileName={`สัญญาเช่า-${tenantFileLabel}.pdf`}
+          onClose={() => setOpen(false)}
+        />
+      ) : null}
+    </>
   );
 }
 
@@ -367,13 +450,19 @@ function MeterCard({ roomId, rental }: { roomId: string; rental: LeaseRental }) 
 
 export function LeaseContractClient({
   roomId,
+  buildingName,
+  roomLabel,
   roomPriceBaht,
   roomRentCycle,
+  inventoryNames,
   rentals,
 }: {
   roomId: string;
+  buildingName: string;
+  roomLabel: string;
   roomPriceBaht: number;
   roomRentCycle: "daily" | "monthly";
+  inventoryNames: string[];
   rentals: LeaseRental[];
 }) {
   const depositCalc = depositOneMonthBaht(roomPriceBaht, roomRentCycle);
@@ -413,6 +502,12 @@ export function LeaseContractClient({
               year: "numeric",
             })
           : "—";
+        const printData = buildLeasePrintData(
+          rental,
+          buildingName,
+          roomLabel,
+          inventoryNames,
+        );
 
         return (
           <article
@@ -427,12 +522,24 @@ export function LeaseContractClient({
               <p className="mt-1 text-sm text-foreground/60">
                 {rental.renter.phone}
               </p>
-              <Link
-                href={`/dashboard/rooms/${encodeURIComponent(roomId)}/rentals/${encodeURIComponent(rental.id)}`}
-                className="mt-3 inline-flex text-sm font-semibold text-brand hover:text-brand-hover"
-              >
-                ดูข้อมูลผู้เข้าพักแบบเต็ม →
-              </Link>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <Link
+                  href={`/dashboard/rooms/${encodeURIComponent(roomId)}/rentals/${encodeURIComponent(rental.id)}`}
+                  className="inline-flex text-sm font-semibold text-brand hover:text-brand-hover"
+                >
+                  ดูข้อมูลผู้เข้าพักแบบเต็ม →
+                </Link>
+                <LeasePreviewButton
+                  printData={printData}
+                  tenantFileLabel={`${rental.renter.firstName}-${rental.renter.lastName}`}
+                  onMissingData={() =>
+                    void swalAlert(
+                      "กรุณากรอกข้อมูลผู้เช่าให้ครบ (เลขบัตรประชาชนและที่อยู่ตามทะเบียนบ้าน) จากหน้าแก้ไขผู้เข้าพักก่อนพิมพ์สัญญา",
+                      "warning",
+                    )
+                  }
+                />
+              </div>
             </header>
 
             <section className="rounded-2xl border-2 border-brand/25 bg-white p-5 shadow-md dark:border-brand/35 dark:bg-neutral-950">

@@ -14,10 +14,15 @@ export default async function RoomLeasePage({ params }: Props) {
 
   const room = (await res.json()) as {
     id: string;
+    building: { name: string };
+    label: string;
     priceBaht: number;
     rentCycle: "daily" | "monthly";
+    inventoryItems: { name: string }[];
     activeRentals: RenterCardRental[];
   };
+
+  const inventoryNames = (room.inventoryItems ?? []).map((it) => it.name);
 
   const rentals = (room.activeRentals ?? []).map((r) => ({
     ...r,
@@ -45,8 +50,11 @@ export default async function RoomLeasePage({ params }: Props) {
       </div>
       <LeaseContractClient
         roomId={room.id}
+        buildingName={room.building.name}
+        roomLabel={room.label}
         roomPriceBaht={room.priceBaht}
         roomRentCycle={room.rentCycle}
+        inventoryNames={inventoryNames}
         rentals={rentals}
       />
     </div>

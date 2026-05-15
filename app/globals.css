@@ -140,3 +140,246 @@ body {
     transition-duration: 0.08s;
   }
 }
+
+/* สัญญาเช่า — TH Sarabun PSK (ไฟล์ต้นทางเก็บที่ backend/assets/fonts แล้ว copy มา public/fonts) */
+@font-face {
+  font-family: "TH Sarabun PSK";
+  src: url("/fonts/th-sarabun/THSarabun.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "TH Sarabun PSK";
+  src: url("/fonts/th-sarabun/THSarabunBold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "TH Sarabun PSK";
+  src: url("/fonts/th-sarabun/THSarabunItalic.ttf") format("truetype");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "TH Sarabun PSK";
+  src: url("/fonts/th-sarabun/THSarabunBoldItalic.ttf") format("truetype");
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+
+/* สัญญาเช่า — ตัวอย่างและพิมพ์ A4 */
+.lease-print-root {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+.lease-print-document {
+  width: 210mm;
+  font-family: "TH Sarabun PSK", "Sarabun", "Tahoma", sans-serif;
+  font-size: 14pt;
+  line-height: 1.55;
+  color: #000;
+}
+
+.lease-print-page {
+  box-sizing: border-box;
+  width: 210mm;
+  min-height: 297mm;
+  padding: 14mm 16mm;
+  background: #fff;
+  box-shadow: 0 4px 24px rgb(0 0 0 / 0.18);
+}
+
+.lease-print-page + .lease-print-page {
+  margin-top: 1.25rem;
+}
+
+/* โหมดสร้าง PDF — ไม่บังคับความสูงเต็มหน้า ไม่เว้นระยะระหว่างหน้า */
+.lease-pdf-export.lease-print-root {
+  width: 210mm;
+  max-width: 210mm;
+  margin: 0 auto;
+  padding: 0;
+}
+
+.lease-pdf-export .lease-print-document {
+  width: 210mm;
+  max-width: 210mm;
+}
+
+.lease-pdf-export .lease-print-page {
+  width: 210mm;
+  min-height: auto;
+  margin: 0;
+  padding: 14mm 16mm;
+  box-shadow: none;
+  break-before: auto;
+  page-break-before: auto;
+}
+
+.lease-pdf-export .lease-print-page + .lease-print-page {
+  margin-top: 0;
+  break-before: page;
+  page-break-before: always;
+}
+
+.lease-pdf-export .lease-print-document .lease-clause-body p,
+.lease-pdf-export .lease-print-document .lease-parties {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.lease-doc-header {
+  margin-bottom: 0.65rem;
+}
+
+.lease-print-document .lease-logo {
+  display: block;
+  width: auto;
+  max-width: 200px;
+  height: auto;
+  max-height: 88px;
+  margin: 0 auto 0.5rem;
+  object-fit: contain;
+}
+
+.lease-print-document .lease-title {
+  text-align: center;
+  font-size: 14pt;
+  font-weight: 700;
+  margin: 0 0 0.5rem;
+}
+
+.lease-doc-meta-right {
+  text-align: right;
+  margin: 0 0 0.35rem;
+}
+
+.lease-doc-meta-right p {
+  margin: 0 0 0.15rem;
+}
+
+.lease-doc-meta-left {
+  text-align: left;
+  margin: 0.35rem 0 0.35rem;
+}
+
+.lease-doc-meta-left p {
+  margin: 0 0 0.15rem;
+}
+
+.lease-print-document .lease-parties {
+  margin: 0 0 0.65rem;
+}
+
+.lease-print-document .lease-clause {
+  margin: 0.55rem 0;
+}
+
+.lease-print-document .lease-clause-title {
+  font-weight: 700;
+  font-size: 14pt;
+  color: #0b5394;
+  margin: 0 0 0.2rem;
+}
+
+.lease-print-document .lease-clause-body p {
+  margin: 0 0 0.35rem;
+  text-align: justify;
+}
+
+.lease-print-document .lease-ol {
+  margin: 0.25rem 0 0.35rem 1.25rem;
+  padding: 0;
+}
+
+.lease-print-document .lease-dash-list {
+  margin: 0.25rem 0 0.35rem 1rem;
+  padding: 0;
+  list-style: "- ";
+}
+
+.lease-print-document .lease-checklist {
+  margin: 0.25rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lease-print-document .lease-checklist li {
+  margin: 0.15rem 0;
+}
+
+.lease-print-document .lease-check {
+  display: inline-block;
+  width: 1.1em;
+}
+
+.lease-print-document .lease-signatures {
+  margin-top: 1.25rem;
+}
+
+.lease-print-document .lease-signatures p {
+  margin: 0.5rem 0;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+
+  body.lease-print-mode {
+    background: #fff !important;
+  }
+
+  body.lease-print-mode * {
+    visibility: hidden;
+  }
+
+  body.lease-print-mode #lease-print-root,
+  body.lease-print-mode #lease-print-root * {
+    visibility: visible;
+  }
+
+  body.lease-print-mode #lease-print-root {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    background: #fff;
+  }
+
+  body.lease-print-mode .no-print,
+  body.lease-print-mode .lease-preview-overlay > header {
+    display: none !important;
+  }
+
+  body.lease-print-mode .lease-preview-overlay {
+    position: static !important;
+    background: transparent !important;
+    overflow: visible !important;
+  }
+
+  body.lease-print-mode .lease-print-page {
+    box-shadow: none;
+    margin: 0 !important;
+    min-height: auto;
+    page-break-after: always;
+    break-after: page;
+  }
+
+  body.lease-print-mode .lease-print-page:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+}
