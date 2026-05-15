@@ -15,6 +15,7 @@ if (process.env.VERCEL === "1" && !backendBase) {
 }
 
 const nextConfig: NextConfig = {
+  transpilePackages: ["html2pdf.js"],
   async rewrites() {
     if (!backendBase) return [];
     return [
