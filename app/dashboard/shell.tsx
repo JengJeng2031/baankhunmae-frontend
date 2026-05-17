@@ -25,6 +25,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
     pathname === "/dashboard" || pathname === "/dashboard/";
   const overviewActive = pathname.startsWith("/dashboard/overview");
   const auditActive = pathname.startsWith("/dashboard/audit");
+  const adminsActive = pathname.startsWith("/dashboard/admins");
 
   useEffect(() => {
     if (!sidebarOpen) return;
@@ -176,6 +177,13 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               className={navItemClass(auditActive)}
             >
               ประวัติ / Audit
+            </Link>
+            <Link
+              href="/dashboard/admins"
+              onClick={() => setSidebarOpen(false)}
+              className={navItemClass(adminsActive)}
+            >
+              จัดการผู้ดูแล
             </Link>
           </nav>
         </aside>
