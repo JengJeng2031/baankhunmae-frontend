@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { LeasePrintData } from "./lease-contract-print-document";
-import { LeaseContractPreviewModal } from "./lease-contract-preview-modal";
+import { RentalDocumentsSection } from "./billing/rental-documents-section";
 import { DashboardBackLink } from "@/components/dashboard-back-link";
 import { FontAwesomeIcon } from "@/components/font-awesome-icon";
 import { ImagePreviewGrid } from "@/components/image-preview-grid";
@@ -289,45 +289,6 @@ function buildLeasePrintData(
   };
 }
 
-function LeasePreviewButton({
-  printData,
-  tenantFileLabel,
-  onMissingData,
-}: {
-  printData: LeasePrintData | null;
-  tenantFileLabel: string;
-  onMissingData: () => void;
-}) {
-  const [open, setOpen] = useState(false);
-
-  return (
-    <>
-      <button
-        type="button"
-        onClick={() => {
-          if (!printData) {
-            onMissingData();
-            return;
-          }
-          setOpen(true);
-        }}
-        className="inline-flex items-center gap-2 rounded-lg border border-brand/40 bg-brand/10 px-4 py-2 text-sm font-semibold text-brand hover:bg-brand/20 dark:border-brand/50 dark:bg-brand/15"
-      >
-        <FontAwesomeIcon icon="fa-file-pdf" className="text-xs" />
-        ดูตัวอย่างสัญญา / พิมพ์
-      </button>
-      {open && printData ? (
-        <LeaseContractPreviewModal
-          open={open}
-          printData={printData}
-          fileName={`สัญญาเช่า-${tenantFileLabel}.pdf`}
-          onClose={() => setOpen(false)}
-        />
-      ) : null}
-    </>
-  );
-}
-
 function MeterCard({ roomId, rental }: { roomId: string; rental: LeaseRental }) {
   const router = useRouter();
   const [water, setWater] = useState(
@@ -529,16 +490,6 @@ export function LeaseContractClient({
                 >
                   ดูข้อมูลผู้เข้าพักแบบเต็ม →
                 </Link>
-                <LeasePreviewButton
-                  printData={printData}
-                  tenantFileLabel={`${rental.renter.firstName}-${rental.renter.lastName}`}
-                  onMissingData={() =>
-                    void swalAlert(
-                      "กรุณากรอกข้อมูลผู้เช่าให้ครบ (เลขบัตรประชาชนและที่อยู่ตามทะเบียนบ้าน) จากหน้าแก้ไขผู้เข้าพักก่อนพิมพ์สัญญา",
-                      "warning",
-                    )
-                  }
-                />
               </div>
             </header>
 
@@ -616,9 +567,24 @@ export function LeaseContractClient({
 
             <MeterCard roomId={roomId} rental={rental} />
 
+            <RentalDocumentsSection
+              buildingName={buildingName}
+              roomLabel={roomLabel}
+              roomPriceBaht={roomPriceBaht}
+              rental={rental}
+              leasePrintData={printData}
+              tenantFileLabel={`${rental.renter.firstName}-${rental.renter.lastName}`}
+              onMissingLeaseData={() =>
+                void swalAlert(
+                  "กรุณากรอกข้อมูลผู้เช่าให้ครบ (เลขบัตรประชาชนและที่อยู่ตามทะเบียนบ้าน) จากหน้าแก้ไขผู้เข้าพักก่อนพิมพ์เอกสาร",
+                  "warning",
+                )
+              }
+            />
+
             <div>
               <h3 className="mb-1 text-left text-sm font-semibold text-foreground">
-                หลักฐานเอกสาร
+                แนบหลักฐานสแกน (ถ้ามี)
               </h3>
               <p className="mb-4 text-left text-xs text-foreground/50">
                 เรียงตามลำดับ — กดแต่ละหัวข้อเพื่อขยายแล้วแนบไฟล์ (รูปหรือ PDF)

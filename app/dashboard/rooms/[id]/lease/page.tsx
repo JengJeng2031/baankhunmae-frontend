@@ -2,8 +2,6 @@ import { notFound } from "next/navigation";
 import { backendFetch } from "@/lib/server-backend-fetch";
 import type { RenterCardRental } from "../room-renter-cards";
 import { LeaseContractClient } from "./lease-contract-client";
-import { PrintLeaseContractButton } from "./print-lease-contract-button";
-
 type Props = { params: Promise<{ id: string }> };
 
 export default async function RoomLeasePage({ params }: Props) {
@@ -40,14 +38,10 @@ export default async function RoomLeasePage({ params }: Props) {
 
   return (
     <div className="w-full">
-      <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-        <p className="max-w-2xl text-left text-sm leading-relaxed text-foreground/65">
-          สรุปค่าเช่าและเงินประกันห้องคำนวณจากราคาห้องปัจจุบัน — กดขยายแต่ละหัวข้อเพื่อแนบหลักฐานเอกสาร
-        </p>
-        <div className="shrink-0 self-end sm:self-start">
-          <PrintLeaseContractButton />
-        </div>
-      </div>
+      <p className="mt-4 max-w-2xl text-left text-sm leading-relaxed text-foreground/65">
+        สรุปค่าเช่าและเงินประกันห้อง · พิมพ์สัญญา ใบแจ้งหนี้ หรือใบเสร็จจากส่วน
+        ส่วน “พิมพ์ / ดาวน์โหลดเอกสาร” — แนบหลักฐานสแกนได้ที่หัวข้อด้านล่าง
+      </p>
       <LeaseContractClient
         roomId={room.id}
         buildingName={room.building.name}

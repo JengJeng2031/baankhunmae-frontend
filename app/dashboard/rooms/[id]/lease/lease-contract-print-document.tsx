@@ -1,4 +1,8 @@
+"use client";
+
 import type { ReactNode } from "react";
+import { useLayoutEffect, useRef } from "react";
+import { paginateLeaseSource } from "./lease-paginate";
 import {
   LEASE_INVENTORY_CHECKLIST,
   LEASE_LANDLORD,
@@ -49,7 +53,11 @@ function Clause({
   children: ReactNode;
 }) {
   return (
-    <section className="lease-clause">
+    <section
+      className="lease-clause"
+      data-clause-n={String(n)}
+      data-clause-title={title}
+    >
       <p className="lease-clause-title">
         ข้อ {n}. {title}
       </p>
@@ -120,6 +128,8 @@ function PartiesBlock({
 }
 
 export function LeaseContractPrintDocument({ data }: { data: LeasePrintData }) {
+  const sourceRef = useRef<HTMLDivElement>(null);
+  const pagesRef = useRef<HTMLDivElement>(null);
   const tenantName = `${data.renter.title}${data.renter.firstName} ${data.renter.lastName}`;
   const tenantAddress = formatRenterAddress(data.renter);
   const startLong = formatThaiLongDate(data.startedAt);
@@ -130,10 +140,25 @@ export function LeaseContractPrintDocument({ data }: { data: LeasePrintData }) {
   const termMonths = data.leaseTermMonths;
   const inventoryNames = data.inventoryNames;
 
+  useLayoutEffect(() => {
+    const source = sourceRef.current;
+    const pages = pagesRef.current;
+    if (!source || !pages) return;
+
+    const run = () => paginateLeaseSource(source, pages);
+    run();
+
+    const fonts = document.fonts;
+    if (fonts?.ready) {
+      void fonts.ready.then(run);
+    }
+    window.addEventListener("resize", run);
+    return () => window.removeEventListener("resize", run);
+  }, [data]);
+
   return (
     <article className="lease-print-document" lang="th">
-      {/* หน้า 1 */}
-      <div className="lease-print-page">
+      <div ref={sourceRef} className="lease-print-source" aria-hidden>
         <DocHeader
           buildingName={data.buildingName}
           termMonths={termMonths}
@@ -171,10 +196,7 @@ export function LeaseContractPrintDocument({ data }: { data: LeasePrintData }) {
             บาท หากค้างชำระเกิน 15 วัน ผู้ให้เช่ามีสิทธิบอกเลิกสัญญาและริบเงินประกันได้ทันที
           </p>
         </Clause>
-      </div>
 
-      {/* หน้า 2 */}
-      <div className="lease-print-page">
         <Clause n={4} title="เงินประกัน และค่าเช่าล่วงหน้า">
           <p>ผู้เช่าตกลงชำระในวันทำสัญญาดังนี้</p>
           <p>
@@ -234,25 +256,14 @@ export function LeaseContractPrintDocument({ data }: { data: LeasePrintData }) {
             <li>
               <strong>9. ห้ามใช้เตาแก็สหรือก่อฟืนไฟภายในห้อง ให้ใช้ได้เฉพาะเครื่องใช้ไฟฟ้าเท่านั้น</strong>
             </li>
+            <li>
+              <strong>10. ห้ามปล่อยเช่าช่วงหรือให้ผู้อื่นเช่าแทน </strong>
+              <strong>
+                *หากฝ่าฝืนข้อใดข้อหนึ่ง ผู้ให้เช่ามีสิทธิบอกเลิกสัญญาและให้ผู้เช่าย้ายออกทันที*
+              </strong>
+            </li>
           </ol>
         </Clause>
-      </div>
-
-      {/* หน้า 3 */}
-      <div className="lease-print-page">
-        <section className="lease-clause">
-          <p className="lease-clause-title">ข้อ 6.ข้อกำหนด และข้อห้าม (ต่อ)</p>
-          <div className="lease-clause-body">
-            <ol className="lease-ol" start={10}>
-              <li>
-                <strong>10. ห้ามปล่อยเช่าช่วงหรือให้ผู้อื่นเช่าแทน </strong>
-                <strong>
-                  *หากฝ่าฝืนข้อใดข้อหนึ่ง ผู้ให้เช่ามีสิทธิบอกเลิกสัญญาและให้ผู้เช่าย้ายออกทันที*
-                </strong>
-              </li>
-            </ol>
-          </div>
-        </section>
 
         <Clause n={7} title="สิ่งผิดกฎหมาย">
           <p>
@@ -305,10 +316,7 @@ export function LeaseContractPrintDocument({ data }: { data: LeasePrintData }) {
             ผู้ให้เช่ามีสิทธิจัดการทรัพย์สินดังกล่าว
           </p>
         </Clause>
-      </div>
 
-      {/* หน้า 4 */}
-      <div className="lease-print-page">
         <Clause n={15} title="ทรัพย์สินภายในห้อง">
           <ul className="lease-checklist">
             {LEASE_INVENTORY_CHECKLIST.map((item) => {
@@ -362,6 +370,7 @@ export function LeaseContractPrintDocument({ data }: { data: LeasePrintData }) {
           <p>วันที่____/_______/______</p>
         </section>
       </div>
+      <div ref={pagesRef} className="lease-print-pages" />
     </article>
   );
 }

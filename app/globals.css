@@ -189,13 +189,41 @@ body {
   color: #000;
 }
 
+.lease-print-source {
+  position: absolute;
+  left: -10000px;
+  top: 0;
+  visibility: hidden;
+  pointer-events: none;
+  width: 210mm;
+  box-sizing: border-box;
+  padding: 14mm 16mm;
+}
+
+.lease-print-pages {
+  width: 210mm;
+}
+
 .lease-print-page {
   box-sizing: border-box;
   width: 210mm;
+  height: 297mm;
   min-height: 297mm;
   padding: 14mm 16mm;
   background: #fff;
   box-shadow: 0 4px 24px rgb(0 0 0 / 0.18);
+  overflow: visible;
+}
+
+.lease-print-page-inner {
+  max-height: calc(297mm - 28mm);
+  overflow: visible;
+}
+
+/* วัดแบ่งหน้า — เงื่อนไขเดียวกับหน้าจริง */
+.lease-measure-host .lease-print-page-inner {
+  max-height: calc(297mm - 28mm);
+  overflow: visible;
 }
 
 .lease-print-page + .lease-print-page {
@@ -221,8 +249,14 @@ body {
   margin: 0;
   padding: 14mm 16mm;
   box-shadow: none;
+  overflow: visible;
   break-before: auto;
   page-break-before: auto;
+}
+
+.lease-pdf-export .lease-print-page-inner {
+  max-height: none;
+  overflow: visible;
 }
 
 .lease-pdf-export .lease-print-page + .lease-print-page {
@@ -289,6 +323,8 @@ body {
   font-size: 14pt;
   color: #0b5394;
   margin: 0 0 0.2rem;
+  break-after: avoid;
+  page-break-after: avoid;
 }
 
 .lease-print-document .lease-clause-body p {
@@ -324,6 +360,8 @@ body {
 
 .lease-print-document .lease-signatures {
   margin-top: 1.25rem;
+  break-inside: avoid;
+  page-break-inside: avoid;
 }
 
 .lease-print-document .lease-signatures p {
@@ -370,16 +408,315 @@ body {
     overflow: visible !important;
   }
 
-  body.lease-print-mode .lease-print-page {
+  body.lease-print-mode .lease-print-pages .lease-print-page {
     box-shadow: none;
     margin: 0 !important;
-    min-height: auto;
+    width: 210mm;
+    height: 297mm;
+    min-height: 297mm;
     page-break-after: always;
     break-after: page;
   }
 
-  body.lease-print-mode .lease-print-page:last-child {
+  body.lease-print-mode .lease-print-pages .lease-print-page-inner {
+    max-height: calc(297mm - 28mm);
+    overflow: visible;
+  }
+
+  body.lease-print-mode .lease-print-pages .lease-print-page:last-child {
     page-break-after: auto;
     break-after: auto;
   }
+
+  /* ใบแจ้งหนี้/ใบเสร็จ — ต้นฉบับ+สำเนา หน้าเดียว ไม่ใช้กฎแบ่งหน้าสัญญา */
+  body.lease-print-mode .billing-print-document .billing-print-page {
+    box-shadow: none !important;
+    margin: 0 !important;
+    page-break-after: avoid !important;
+    break-after: avoid !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+}
+
+/* ใบแจ้งหนี้ / ใบเสร็จ — ต้นฉบับ + สำเนา หน้าเดียว (กระชับตามแบบ) */
+.billing-print-document {
+  font-size: 12pt;
+  line-height: 1.15;
+}
+
+.billing-print-document .billing-print-page {
+  box-sizing: border-box;
+  width: 210mm;
+  min-height: auto;
+  max-height: 297mm;
+  padding: 5mm 12mm 4mm;
+  overflow: hidden;
+  page-break-inside: avoid;
+  break-inside: avoid;
+  background: #fff;
+}
+
+/* เส้นประคั่นกลาง — ต้นฉบับ / สำเนา */
+.billing-half-divider {
+  display: block;
+  height: 0;
+  margin: 0.3rem 0;
+  border: none;
+  border-top: 1px dashed #444;
+}
+
+.billing-slip + .billing-slip {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+}
+
+.billing-doc-header {
+  margin-bottom: 0.25rem;
+}
+
+.billing-slip-title {
+  text-align: center;
+  font-size: 14pt;
+  font-weight: 700;
+  margin: 0 0 0.2rem;
+  line-height: 1.1;
+}
+
+.billing-header-row {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 0.5rem 0.75rem;
+  text-align: left;
+}
+
+.billing-print-document .billing-logo {
+  display: block;
+  flex-shrink: 0;
+  width: auto;
+  max-width: 120px;
+  height: auto;
+  max-height: 56px;
+  margin: 0;
+  object-fit: contain;
+  object-position: left top;
+}
+
+.billing-header-info {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+
+.billing-slip-business-name {
+  text-align: left;
+  font-weight: 700;
+  font-size: 12pt;
+  margin: 0 0 0.05rem;
+  line-height: 1.1;
+}
+
+.billing-slip-address,
+.billing-slip-meta-line {
+  text-align: left;
+  margin: 0 0 0.04rem;
+  font-size: 12pt;
+  font-weight: 400;
+  line-height: 1.1;
+}
+
+.billing-slip-copy-label {
+  text-align: right;
+  font-weight: 700;
+  font-size: 12pt;
+  margin: 0.12rem 0 0.18rem;
+  line-height: 1.1;
+}
+
+.billing-slip-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.15rem 1rem;
+  margin-bottom: 0.2rem;
+  align-items: start;
+}
+
+.billing-slip-col p {
+  margin: 0 0 0.06rem;
+  font-size: 12pt;
+  line-height: 1.12;
+}
+
+.billing-slip-col-left {
+  text-align: left;
+}
+
+.billing-slip-col-right {
+  text-align: left;
+}
+
+.billing-label,
+.billing-customer-title,
+.billing-note-label {
+  font-weight: 700;
+}
+
+.billing-customer-title {
+  margin: 0 0 0.15rem;
+}
+
+/* ตารางแบบเส้นขีด — ไม่กรอบทึบ */
+.billing-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.18rem 0;
+  font-size: 12pt;
+  line-height: 1.12;
+  border-top: 1px solid #000;
+  border-bottom: 1px solid #000;
+}
+
+.billing-table th,
+.billing-table td {
+  border: none;
+  padding: 0.1rem 0.28rem;
+  vertical-align: middle;
+}
+
+/* หัวตาราง — ยกข้อความให้อยู่กลางช่อง ไม่ชิดเส้นล่าง */
+.billing-table thead th {
+  border-bottom: 1.5px solid #000;
+  font-weight: 700;
+  text-align: center;
+  vertical-align: middle;
+  padding: 0.12rem 0.28rem 0.1rem;
+  line-height: 1;
+}
+
+.billing-table thead .billing-th-label {
+  display: inline-block;
+  position: relative;
+  top: -1px;
+  line-height: 1.15;
+}
+
+
+.billing-table tbody tr.billing-total-row:last-child td {
+  border-bottom: none;
+}
+
+.billing-table .billing-total-row td {
+  vertical-align: middle;
+}
+
+.billing-table .billing-total-row:last-child td {
+  border-bottom: 1.5px solid #000;
+}
+
+.billing-th-num,
+.billing-td-num {
+  text-align: center;
+  width: 3.2rem;
+  border-right: 1px solid #000;
+}
+
+.billing-th-desc,
+.billing-td-desc {
+  text-align: left;
+  border-right: 1px solid #000;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.billing-th-price,
+.billing-td-price {
+  text-align: right;
+  width: 6rem;
+  font-weight: 400;
+}
+
+.billing-total-words {
+  font-weight: 700;
+  text-align: left;
+}
+
+.billing-total-label,
+.billing-total-label-en {
+  font-weight: 700;
+  text-align: right;
+}
+
+.billing-total-amount {
+  font-weight: 700;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.billing-note-label {
+  margin: 0.15rem 0 0.04rem;
+  font-size: 12pt;
+}
+
+.billing-note-text {
+  margin: 0 0 0.1rem;
+  min-height: 0.9em;
+  font-size: 12pt;
+  line-height: 1.1;
+}
+
+.billing-sign-line {
+  margin: 0.1rem 0;
+  font-size: 12pt;
+  line-height: 1.1;
+}
+
+.billing-payment-note {
+  margin-top: 0.15rem;
+  font-size: 12pt;
+  font-weight: 700;
+  text-align: left;
+  line-height: 1.15;
+}
+
+/* จับภาพ PDF (html-to-image) — หน้าตาเดียวกับตัวอย่าง */
+.pdf-screenshot-capture.billing-print-document,
+.pdf-screenshot-capture .billing-print-page,
+.pdf-screenshot-capture.lease-print-page,
+.billing-pdf-capture.billing-print-document,
+.billing-pdf-capture .billing-print-page {
+  box-shadow: none !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+
+.pdf-screenshot-capture.lease-print-page {
+  width: 210mm !important;
+  height: 297mm !important;
+  min-height: 297mm !important;
+}
+
+.pdf-screenshot-capture.lease-print-page .lease-print-page-inner {
+  max-height: calc(297mm - 28mm) !important;
+  overflow: visible !important;
+}
+
+@media print {
+  .billing-print-document .billing-print-page {
+    page-break-inside: avoid;
+    break-inside: avoid;
+    overflow: hidden;
+    max-height: 297mm;
+  }
+
+  .billing-half-divider {
+    border-top: 1px dashed #000;
+  }
+}
+
+.lease-pdf-export .billing-table .billing-td-desc {
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
