@@ -3,6 +3,8 @@
  * แทน html2pdf/html2canvas ที่มักเลื่อน layout ไม่ตรงตัวอย่าง
  */
 
+import { inlineImagesForCapture } from "./inline-images-for-capture";
+
 const MM_TO_PX = 96 / 25.4;
 const A4_WIDTH_MM = 210;
 const A4_HEIGHT_MM = 297;
@@ -100,6 +102,7 @@ export async function exportElementScreenshotPdf(
   const { toPng, jsPDF } = await loadPdfLibs();
 
   element.classList.add("pdf-screenshot-capture");
+  const restoreImages = await inlineImagesForCapture(element);
   await waitForImages(element);
   await waitForFonts();
   await nextFrame();
@@ -108,6 +111,7 @@ export async function exportElementScreenshotPdf(
     const { dataUrl, widthPx, heightPx } = await capturePng(element, toPng);
     saveImageAsPdf(jsPDF, dataUrl, widthPx, heightPx, fileName);
   } finally {
+    restoreImages();
     element.classList.remove("pdf-screenshot-capture");
   }
 }
@@ -139,6 +143,7 @@ async function exportLeasePagesScreenshotPdf(
   for (let i = 0; i < pages.length; i++) {
     const page = pages[i]!;
     page.classList.add("pdf-screenshot-capture");
+    const restoreImages = await inlineImagesForCapture(page);
     await waitForImages(page);
     await waitForFonts();
     await nextFrame();
@@ -167,6 +172,7 @@ async function exportLeasePagesScreenshotPdf(
         "FAST",
       );
     } finally {
+      restoreImages();
       page.classList.remove("pdf-screenshot-capture");
     }
   }

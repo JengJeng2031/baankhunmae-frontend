@@ -2,9 +2,11 @@
 
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { FontAwesomeIcon } from "@/components/font-awesome-icon";
 import { swalAlert } from "@/lib/swal";
 import { exportLeasePdf } from "./export-lease-pdf";
+import { printLeaseDocument } from "./print-lease-document";
 
 type Props = {
   open: boolean;
@@ -24,6 +26,11 @@ export function DocumentPreviewModal({
 }: Props) {
   const docRef = useRef<HTMLDivElement>(null);
   const [downloading, setDownloading] = useState(false);
+  const [portalReady, setPortalReady] = useState(false);
+
+  useEffect(() => {
+    setPortalReady(true);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -40,13 +47,12 @@ export function DocumentPreviewModal({
   }, [open, onClose]);
 
   const handlePrint = useCallback(() => {
-    document.body.classList.add("lease-print-mode");
-    window.print();
-    const onAfter = () => {
-      document.body.classList.remove("lease-print-mode");
-      window.removeEventListener("afterprint", onAfter);
-    };
-    window.addEventListener("afterprint", onAfter);
+    const el = docRef.current;
+    if (!el) return;
+    void printLeaseDocument(el).catch((err) => {
+      const msg = err instanceof Error ? err.message : "พิมพ์ไม่สำเร็จ";
+      void swalAlert(msg, "error");
+    });
   }, []);
 
   const handleDownload = useCallback(async () => {
@@ -63,9 +69,9 @@ export function DocumentPreviewModal({
     }
   }, [fileName]);
 
-  if (!open) return null;
+  if (!open || !portalReady) return null;
 
-  return (
+  return createPortal(
     <div
       className="lease-preview-overlay fixed inset-0 z-[10000] flex flex-col bg-neutral-800/90"
       role="dialog"
@@ -105,11 +111,12 @@ export function DocumentPreviewModal({
         </div>
       </header>
 
-      <div className="min-h-0 flex-1 overflow-auto p-4 sm:p-8">
+      <div className="lease-preview-scroll min-h-0 flex-1 overflow-auto p-4 sm:p-8">
         <div ref={docRef} id="lease-print-root" className="lease-print-root mx-auto">
           {children}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

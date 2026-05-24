@@ -17,6 +17,7 @@ import {
   formatThaiLongDate,
   formatThaiShortDate,
 } from "./lease-contract-format";
+import { documentLogoSrc } from "./document-logo";
 
 export type LeasePrintRenter = {
   title: string;
@@ -79,11 +80,13 @@ function DocHeader({
     <header className="lease-doc-header">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src="/baankhunmae.jpg"
+        src={documentLogoSrc()}
         alt="บ้านคุณแม่"
         className="lease-logo"
         width={220}
         height={120}
+        crossOrigin="anonymous"
+        decoding="sync"
       />
       <h1 className="lease-title">สัญญาเช่า {termMonths} เดือน</h1>
       <div className="lease-doc-meta-right">

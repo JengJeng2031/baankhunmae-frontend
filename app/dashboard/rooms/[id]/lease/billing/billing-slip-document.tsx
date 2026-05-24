@@ -1,8 +1,7 @@
+import { documentLogoSrc } from "../document-logo";
 import { BILLING_BUSINESS, BILLING_PAYMENT_NOTE } from "./billing-business-constants";
 import { formatMoney } from "./billing-format";
 import type { BillingPrintData } from "./billing-types";
-
-const BILLING_LOGO_SRC = "/baankhunmae.jpg";
 
 function BillingDocHeader({ title }: { title: string }) {
   return (
@@ -11,11 +10,13 @@ function BillingDocHeader({ title }: { title: string }) {
       <div className="billing-header-row">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={BILLING_LOGO_SRC}
+          src={documentLogoSrc()}
           alt={BILLING_BUSINESS.name}
           className="billing-logo"
           width={140}
           height={70}
+          crossOrigin="anonymous"
+          decoding="sync"
         />
         <div className="billing-header-info">
           <p className="billing-slip-business-name">{BILLING_BUSINESS.name}</p>

@@ -376,39 +376,28 @@ body {
 
   body.lease-print-mode {
     background: #fff !important;
+    margin: 0 !important;
   }
 
-  body.lease-print-mode * {
-    visibility: hidden;
-  }
-
-  body.lease-print-mode #lease-print-root,
-  body.lease-print-mode #lease-print-root * {
-    visibility: visible;
-  }
-
-  body.lease-print-mode #lease-print-root {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
-    margin: 0;
-    padding: 0;
-    background: #fff;
-  }
-
-  body.lease-print-mode .no-print,
-  body.lease-print-mode .lease-preview-overlay > header {
+  /* พิมพ์จาก #lease-print-host (clone ของเอกสาร) — ซ่อนทุกอย่างอื่น */
+  body.lease-print-mode > *:not(#lease-print-host) {
     display: none !important;
   }
 
-  body.lease-print-mode .lease-preview-overlay {
+  body.lease-print-mode #lease-print-host {
+    display: block !important;
     position: static !important;
-    background: transparent !important;
-    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: auto !important;
+    background: #fff !important;
   }
 
-  body.lease-print-mode .lease-print-pages .lease-print-page {
+  body.lease-print-mode #lease-print-host .lease-print-source {
+    display: none !important;
+  }
+
+  body.lease-print-mode #lease-print-host .lease-print-pages .lease-print-page {
     box-shadow: none;
     margin: 0 !important;
     width: 210mm;
@@ -418,24 +407,62 @@ body {
     break-after: page;
   }
 
-  body.lease-print-mode .lease-print-pages .lease-print-page-inner {
+  body.lease-print-mode #lease-print-host .lease-print-pages .lease-print-page-inner {
     max-height: calc(297mm - 28mm);
     overflow: visible;
   }
 
-  body.lease-print-mode .lease-print-pages .lease-print-page:last-child {
+  body.lease-print-mode #lease-print-host .lease-print-pages .lease-print-page:last-child {
     page-break-after: auto;
     break-after: auto;
   }
 
   /* ใบแจ้งหนี้/ใบเสร็จ — ต้นฉบับ+สำเนา หน้าเดียว ไม่ใช้กฎแบ่งหน้าสัญญา */
-  body.lease-print-mode .billing-print-document .billing-print-page {
+  body.lease-print-mode #lease-print-host .billing-print-document .billing-print-page {
     box-shadow: none !important;
     margin: 0 !important;
+    padding: 2mm 10mm 3mm !important;
     page-break-after: avoid !important;
     break-after: avoid !important;
     page-break-inside: avoid !important;
     break-inside: avoid !important;
+  }
+
+  body.lease-print-mode #lease-print-host .billing-doc-header {
+    margin-bottom: 0.12rem !important;
+  }
+
+  body.lease-print-mode #lease-print-host .billing-slip-title {
+    margin: 0 0 0.08rem !important;
+  }
+
+  body.lease-print-mode #lease-print-host .billing-slip-copy-label {
+    margin: 0.06rem 0 0.1rem !important;
+  }
+
+  body.lease-print-mode #lease-print-host .billing-slip-grid {
+    margin-bottom: 0.12rem !important;
+  }
+
+  body.lease-print-mode #lease-print-host .billing-table {
+    margin: 0.1rem 0 !important;
+  }
+
+  body.lease-print-mode #lease-print-host .billing-note-label {
+    margin: 0.08rem 0 0.02rem !important;
+  }
+
+  body.lease-print-mode #lease-print-host .billing-sign-line {
+    margin: 0.05rem 0 !important;
+  }
+
+  body.lease-print-mode #lease-print-host .billing-payment-note {
+    margin-top: 0.08rem !important;
+    line-height: 1.08 !important;
+  }
+
+  body.lease-print-mode #lease-print-host .billing-half-divider {
+    margin: 0.15rem 0 !important;
   }
 }
 
@@ -709,6 +736,7 @@ body {
     break-inside: avoid;
     overflow: hidden;
     max-height: 297mm;
+    padding: 2mm 10mm 3mm;
   }
 
   .billing-half-divider {
