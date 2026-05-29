@@ -14,8 +14,10 @@ export default async function RoomEditPage({ params }: Props) {
     id: string;
     label: string;
     building: { name: string };
+    status: "vacant" | "occupied" | "occupied_warn";
     rentCycle: "daily" | "monthly";
     priceBaht: number;
+    activeRentals: unknown[];
   };
 
   return (
@@ -32,7 +34,12 @@ export default async function RoomEditPage({ params }: Props) {
       </h1>
       <RoomEditForm
         roomId={room.id}
-        initial={{ rentCycle: room.rentCycle, priceBaht: room.priceBaht }}
+        initial={{
+          rentCycle: room.rentCycle,
+          priceBaht: room.priceBaht,
+          status: room.status,
+          hasActiveRentals: (room.activeRentals?.length ?? 0) > 0,
+        }}
       />
     </div>
   );
