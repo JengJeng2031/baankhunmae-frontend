@@ -89,11 +89,26 @@ export default async function OverviewPage() {
           tone="brand"
         />
         <StatCard
-          label="ต้องติดตาม / ค้างชำระ"
+          label="ต้องติดตาม"
           value={data.roomsByStatus.occupied_warn}
           tone="warn"
-          hint="อัปเดตสถานะห้องจากระบบจัดการสัญญา"
+          hint="ตั้งจากหน้าห้องหรือแก้ไขห้อง"
         />
+      </div>
+
+      <div className="mt-6 flex flex-wrap gap-3">
+        <Link
+          href="/dashboard/follow-up"
+          className="inline-flex items-center rounded-lg border border-[#d96a5c]/35 bg-[#d96a5c]/10 px-4 py-2.5 text-sm font-semibold text-[#b85a4e] hover:bg-[#d96a5c]/18 dark:text-[#e8a89e]"
+        >
+          ดูห้องต้องติดตาม ({data.roomsByStatus.occupied_warn})
+        </Link>
+        <Link
+          href="/dashboard/expiring"
+          className="inline-flex items-center rounded-lg border border-brand/35 bg-brand/10 px-4 py-2.5 text-sm font-semibold text-foreground hover:bg-brand/18"
+        >
+          สัญญาใกล้หมดอายุ (60 วัน)
+        </Link>
       </div>
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

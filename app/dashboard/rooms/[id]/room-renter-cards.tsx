@@ -53,8 +53,8 @@ export function RoomRenterCards({ roomId, rentals }: Props) {
 
   async function removeRental(rentalId: string) {
     const ok = await swalConfirm(
-      "ผู้เช่ารายนี้จะถูกลบออกจากห้อง (ข้อมูลผู้เช่ายังอยู่ในระบบ)",
-      "ลบผู้เข้าพักออกจากห้อง?",
+      "สัญญาเช่ารายนี้จะถูกปิด (ข้อมูลผู้เช่ายังอยู่ในระบบ)",
+      "ปิดสัญญาผู้เข้าพักรายนี้?",
     );
     if (!ok) return;
     setBusyId(rentalId);
@@ -68,7 +68,7 @@ export function RoomRenterCards({ roomId, rentals }: Props) {
         const msg =
           typeof body?.message === "string"
             ? body.message
-            : `ลบไม่สำเร็จ (${res.status})`;
+            : `ปิดสัญญาไม่สำเร็จ (${res.status})`;
         void swalAlert(msg, "error");
         return;
       }
@@ -146,7 +146,7 @@ export function RoomRenterCards({ roomId, rentals }: Props) {
                 onClick={() => removeRental(r.id)}
                 className="flex-1 rounded-lg border border-red-200 bg-white py-2 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50 dark:border-red-500/30 dark:bg-neutral-950 dark:hover:bg-red-500/10"
               >
-                {busyId === r.id ? "กำลังลบ…" : "ลบออกจากห้อง"}
+                {busyId === r.id ? "กำลังปิด…" : "ปิดสัญญา"}
               </button>
             </div>
           </div>

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { backendFetch } from "@/lib/server-backend-fetch";
 import type { RoomStatus } from "../../floor-plan-data";
+import { RoomFollowUpToggle } from "./room-follow-up-toggle";
 import { RoomRenterCards, type RenterCardRental } from "./room-renter-cards";
 
 type Props = { params: Promise<{ id: string }> };
@@ -13,11 +14,18 @@ function statusLabelTh(status: RoomStatus): string {
     case "occupied":
       return "มีผู้เข้าพัก";
     case "occupied_warn":
-      return "ต้องติดตาม / ค้างชำระ";
+      return "ต้องติดตาม";
     default:
       return "—";
   }
 }
+
+type EndedRental = {
+  id: string;
+  startedAt: string;
+  endedAt: string | null;
+  renter: { title: string; firstName: string; lastName: string };
+};
 
 export default async function RoomDetailPage({ params }: Props) {
   const { id } = await params;
@@ -35,17 +43,34 @@ export default async function RoomDetailPage({ params }: Props) {
     rentCycle: "daily" | "monthly";
     priceBaht: number;
     activeRentals: RenterCardRental[];
+    endedRentals?: EndedRental[];
   };
 
   const renters = room.activeRentals ?? [];
+  const ended = room.endedRentals ?? [];
   const maxOccupants = 2;
   const canAddMore = renters.length < maxOccupants;
+  const hasActiveRentals = renters.length > 0;
 
   return (
     <div className="w-full text-center">
-      <p className="mt-4 text-sm font-medium text-brand">
+      <p
+        className={`mt-4 text-sm font-medium ${
+          room.status === "occupied_warn"
+            ? "text-[#d96a5c]"
+            : room.status === "occupied"
+              ? "text-brand"
+              : "text-foreground/60"
+        }`}
+      >
         {statusLabelTh(room.status)}
       </p>
+
+      <RoomFollowUpToggle
+        roomId={room.id}
+        status={room.status}
+        hasActiveRentals={hasActiveRentals}
+      />
 
       <p className="mt-3 text-sm text-foreground/70">
         ราคา:{" "}
@@ -59,6 +84,43 @@ export default async function RoomDetailPage({ params }: Props) {
         ผู้เข้าพักในห้อง ({renters.length}/{maxOccupants})
       </h2>
       <RoomRenterCards roomId={room.id} rentals={renters} />
+
+      {ended.length > 0 ? (
+        <section className="mt-10 text-left">
+          <h2 className="text-center text-base font-semibold text-foreground">
+            ประวัติผู้เข้าพัก (ปิดสัญญาแล้ว)
+          </h2>
+          <ul className="mt-4 space-y-2">
+            {ended.map((r) => {
+              const name = `${r.renter.title}${r.renter.firstName} ${r.renter.lastName}`;
+              const endedLabel = r.endedAt
+                ? new Date(r.endedAt).toLocaleDateString("th-TH", {
+                    day: "numeric",
+                    month: "short",
+                    year: "numeric",
+                  })
+                : "—";
+              return (
+                <li
+                  key={r.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-neutral-200 bg-white px-3 py-2.5 text-sm dark:border-white/10 dark:bg-neutral-950"
+                >
+                  <span className="font-medium text-foreground">{name}</span>
+                  <span className="text-xs text-foreground/55">
+                    ปิดสัญญา {endedLabel}
+                  </span>
+                  <Link
+                    href={`/dashboard/rooms/${encodeURIComponent(room.id)}/rentals/${encodeURIComponent(r.id)}`}
+                    className="w-full text-center text-xs font-semibold text-brand hover:underline sm:w-auto sm:text-right"
+                  >
+                    ดูรายละเอียด →
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
 
       <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
         <Link
@@ -82,7 +144,7 @@ export default async function RoomDetailPage({ params }: Props) {
       {!canAddMore ? (
         <p className="mt-2 text-xs text-foreground/50">
           เพิ่มผู้เข้าพักได้สูงสุด {maxOccupants} คนต่อห้อง — ถ้าต้องเปลี่ยนคน
-          ให้ลบรายการเดิมออกก่อน
+          ให้ปิดสัญญารายการเดิมก่อน
         </p>
       ) : null}
     </div>

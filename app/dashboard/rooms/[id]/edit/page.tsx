@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { DashboardBackLink } from "@/components/dashboard-back-link";
+import type { RoomStatus } from "../../../floor-plan-data";
 import { formatRoomAddressDisplay } from "@/lib/room-display";
 import { backendFetch } from "@/lib/server-backend-fetch";
 import { RoomEditForm } from "./room-edit-form";
@@ -15,8 +16,10 @@ export default async function RoomEditPage({ params }: Props) {
     id: string;
     label: string;
     building: { id: string; code: string; name: string };
+    status: RoomStatus;
     rentCycle: "daily" | "monthly";
     priceBaht: number;
+    activeRentals: unknown[];
   };
 
   const roomDisplay = formatRoomAddressDisplay(room.label, {
@@ -38,7 +41,12 @@ export default async function RoomEditPage({ params }: Props) {
       </h1>
       <RoomEditForm
         roomId={room.id}
-        initial={{ rentCycle: room.rentCycle, priceBaht: room.priceBaht }}
+        initial={{
+          rentCycle: room.rentCycle,
+          priceBaht: room.priceBaht,
+          status: room.status,
+          hasActiveRentals: (room.activeRentals?.length ?? 0) > 0,
+        }}
       />
     </div>
   );
