@@ -4,6 +4,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { clientAuthHeaders } from "@/lib/client-auth-headers";
 import { getClientBackendUrl } from "@/lib/client-backend";
+import {
+  EditableImageSection,
+  type StoredImage,
+} from "./editable-image-section";
+
+const MAX_DOCUMENT_PHOTOS = 10;
+const MAX_DOCUMENT_MB = 5;
+const MAX_DOCUMENT_BYTES = MAX_DOCUMENT_MB * 1024 * 1024;
 
 const MAX_VEHICLE_PHOTOS = 10;
 const MAX_VEHICLE_PHOTO_MB = 5;
@@ -46,14 +54,27 @@ type ApiVehicle = {
   details?: string | null;
   stickerNumber?: string | null;
   remoteCode?: string | null;
+  photoImages?: StoredImage[];
 };
 
 type Props = {
   roomId: string;
   rentalId: string;
   initial: Initial;
+  initialDocuments: StoredImage[];
   initialVehicles: ApiVehicle[];
 };
+
+function rentalApiBase(roomId: string, rentalId: string) {
+  return `${getClientBackendUrl()}/rooms/${encodeURIComponent(roomId)}/rentals/${encodeURIComponent(rentalId)}`;
+}
+
+async function readApiError(res: Response, fallback: string): Promise<string> {
+  const parsed = await res.json().catch(() => null);
+  if (typeof parsed?.message === "string") return parsed.message;
+  if (Array.isArray(parsed?.message)) return parsed.message.join(", ");
+  return `${fallback} (${res.status})`;
+}
 
 function toVehicleType(t: string): VehicleType {
   return t === "motorcycle" ? "motorcycle" : "car";
@@ -93,6 +114,7 @@ export function RenterEditForm({
   roomId,
   rentalId,
   initial,
+  initialDocuments,
   initialVehicles,
 }: Props) {
   const router = useRouter();
@@ -140,6 +162,7 @@ export function RenterEditForm({
   function addVehicleBlock() {
     setExtraVehicles((prev) => [...prev, emptyVehicleRow()]);
     setExtraVehicleImages((prev) => [...prev, []]);
+    setExistingExtraVehiclePhotos((prev) => [...prev, []]);
   }
 
   function updateVehicleBlock(
@@ -155,54 +178,145 @@ export function RenterEditForm({
   function removeVehicleBlock(index: number) {
     setExtraVehicles((prev) => prev.filter((_, i) => i !== index));
     setExtraVehicleImages((prev) => prev.filter((_, i) => i !== index));
+    setExistingExtraVehiclePhotos((prev) => prev.filter((_, i) => i !== index));
   }
 
+  const idCardInputRef = useRef<HTMLInputElement | null>(null);
   const vehicle1PhotoInputRef = useRef<HTMLInputElement | null>(null);
 
+  const [existingDocuments, setExistingDocuments] =
+    useState<StoredImage[]>(initialDocuments);
+  const [existingVehicle1Photos, setExistingVehicle1Photos] = useState<
+    StoredImage[]
+  >(() => firstVehicle?.photoImages ?? []);
+  const [existingExtraVehiclePhotos, setExistingExtraVehiclePhotos] = useState<
+    StoredImage[][]
+  >(() => initialVehicles.slice(1).map((v) => v.photoImages ?? []));
+
+  const [idCardImages, setIdCardImages] = useState<File[]>([]);
   const [vehicle1Images, setVehicle1Images] = useState<File[]>([]);
   const [extraVehicleImages, setExtraVehicleImages] = useState<File[][]>(() =>
     initialVehicles.slice(1).map(() => []),
   );
   const [uploadError, setUploadError] = useState<string | null>(null);
-
-  const vehicle1PreviewUrls = useMemo(
-    () => vehicle1Images.map((f) => URL.createObjectURL(f)),
-    [vehicle1Images],
-  );
-  const extraVehiclePreviewUrls = useMemo(
-    () =>
-      extraVehicleImages.map((files) =>
-        files.map((f) => URL.createObjectURL(f)),
-      ),
-    [extraVehicleImages],
-  );
+  const [deletingImageId, setDeletingImageId] = useState<string | null>(null);
 
   useEffect(() => {
-    return () => {
-      vehicle1PreviewUrls.forEach((u) => URL.revokeObjectURL(u));
-      extraVehiclePreviewUrls.flat().forEach((u) => URL.revokeObjectURL(u));
-    };
-  }, [vehicle1PreviewUrls, extraVehiclePreviewUrls]);
+    setExistingDocuments(initialDocuments);
+    setExistingVehicle1Photos(initialVehicles[0]?.photoImages ?? []);
+    setExistingExtraVehiclePhotos(
+      initialVehicles.slice(1).map((v) => v.photoImages ?? []),
+    );
+  }, [initialDocuments, initialVehicles]);
 
-  function validateAndMergeImageFiles(existing: File[], incoming: File[]) {
-    if (!incoming.length) return existing;
-    if (existing.length + incoming.length > MAX_VEHICLE_PHOTOS) {
-      setUploadError(`อัปโหลดได้สูงสุด ${MAX_VEHICLE_PHOTOS} รูปต่อคัน`);
-      return existing;
+  function validateAndMergeImageFiles(
+    max: number,
+    maxBytes: number,
+    maxMb: number,
+    storedCount: number,
+    pending: File[],
+    incoming: File[],
+  ) {
+    if (!incoming.length) return pending;
+    if (storedCount + pending.length + incoming.length > max) {
+      setUploadError(`อัปโหลดได้สูงสุด ${max} รูป (รวมรูปเดิมที่มีอยู่แล้ว)`);
+      return pending;
     }
-    const tooLarge = incoming.find((f) => f.size > MAX_VEHICLE_PHOTO_BYTES);
+    const tooLarge = incoming.find((f) => f.size > maxBytes);
     if (tooLarge) {
       setUploadError(
-        `ไฟล์ "${tooLarge.name}" ใหญ่เกินไป (เกิน ${MAX_VEHICLE_PHOTO_MB}MB/รูป)`,
+        `ไฟล์ "${tooLarge.name}" ใหญ่เกินไป (เกิน ${maxMb}MB/รูป)`,
       );
-      return existing;
+      return pending;
     }
     setUploadError(null);
-    return [...existing, ...incoming];
+    return [...pending, ...incoming];
+  }
+
+  async function deleteDocumentImage(documentId: string) {
+    setDeletingImageId(documentId);
+    setUploadError(null);
+    try {
+      const res = await fetch(
+        `${rentalApiBase(roomId, rentalId)}/renter/documents/${encodeURIComponent(documentId)}`,
+        { method: "DELETE", headers: { ...clientAuthHeaders() } },
+      );
+      if (!res.ok) {
+        throw new Error(await readApiError(res, "ลบเอกสารไม่สำเร็จ"));
+      }
+      setExistingDocuments((prev) => prev.filter((d) => d.id !== documentId));
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : "ลบเอกสารไม่สำเร็จ");
+    } finally {
+      setDeletingImageId(null);
+    }
+  }
+
+  async function deleteVehicleImage(vehicleId: string, photoId: string) {
+    setDeletingImageId(photoId);
+    setUploadError(null);
+    try {
+      const res = await fetch(
+        `${rentalApiBase(roomId, rentalId)}/vehicles/${encodeURIComponent(vehicleId)}/photos/${encodeURIComponent(photoId)}`,
+        { method: "DELETE", headers: { ...clientAuthHeaders() } },
+      );
+      if (!res.ok) {
+        throw new Error(await readApiError(res, "ลบรูปรถไม่สำเร็จ"));
+      }
+      if (vehicleId === vehicle1Id) {
+        setExistingVehicle1Photos((prev) =>
+          prev.filter((p) => p.id !== photoId),
+        );
+      } else {
+        setExistingExtraVehiclePhotos((prev) =>
+          prev.map((row, i) => {
+            const vid = extraVehicles[i]?.id;
+            return vid === vehicleId
+              ? row.filter((p) => p.id !== photoId)
+              : row;
+          }),
+        );
+      }
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : "ลบรูปรถไม่สำเร็จ");
+    } finally {
+      setDeletingImageId(null);
+    }
+  }
+
+  function addIdCardFiles(files: File[]) {
+    setIdCardImages((prev) =>
+      validateAndMergeImageFiles(
+        MAX_DOCUMENT_PHOTOS,
+        MAX_DOCUMENT_BYTES,
+        MAX_DOCUMENT_MB,
+        existingDocuments.length,
+        prev,
+        files,
+      ),
+    );
+  }
+
+  function clearIdCardFiles() {
+    setIdCardImages([]);
+    setUploadError(null);
+  }
+
+  function removeIdCardFile(index: number) {
+    setIdCardImages((prev) => prev.filter((_, i) => i !== index));
   }
 
   function addVehicle1Files(files: File[]) {
-    setVehicle1Images((prev) => validateAndMergeImageFiles(prev, files));
+    setVehicle1Images((prev) =>
+      validateAndMergeImageFiles(
+        MAX_VEHICLE_PHOTOS,
+        MAX_VEHICLE_PHOTO_BYTES,
+        MAX_VEHICLE_PHOTO_MB,
+        existingVehicle1Photos.length,
+        prev,
+        files,
+      ),
+    );
   }
 
   function clearVehicle1Files() {
@@ -215,9 +329,19 @@ export function RenterEditForm({
   }
 
   function addExtraVehicleFiles(extraIndex: number, files: File[]) {
+    const stored = existingExtraVehiclePhotos[extraIndex]?.length ?? 0;
     setExtraVehicleImages((prev) =>
       prev.map((row, i) =>
-        i === extraIndex ? validateAndMergeImageFiles(row, files) : row,
+        i === extraIndex
+          ? validateAndMergeImageFiles(
+              MAX_VEHICLE_PHOTOS,
+              MAX_VEHICLE_PHOTO_BYTES,
+              MAX_VEHICLE_PHOTO_MB,
+              stored,
+              row,
+              files,
+            )
+          : row,
       ),
     );
   }
@@ -314,33 +438,35 @@ export function RenterEditForm({
       }
       body.vehicles = vehiclesPayload;
 
-      const res = await fetch(
-        `${getClientBackendUrl()}/rooms/${encodeURIComponent(roomId)}/rentals/${encodeURIComponent(rentalId)}/renter`,
-        {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-            ...clientAuthHeaders(),
-          },
-          body: JSON.stringify(body),
+      const res = await fetch(`${rentalApiBase(roomId, rentalId)}/renter`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          ...clientAuthHeaders(),
         },
-      );
+        body: JSON.stringify(body),
+      });
 
       if (!res.ok) {
-        const parsed = await res.json().catch(() => null);
-        const detail =
-          typeof parsed?.message === "string"
-            ? parsed.message
-            : Array.isArray(parsed?.message)
-              ? parsed.message.join(", ")
-              : `บันทึกไม่สำเร็จ (${res.status})`;
-        throw new Error(detail);
+        throw new Error(await readApiError(res, "บันทึกไม่สำเร็จ"));
       }
 
       const saved = (await res.json()) as {
         vehicleIdsInOrder?: string[];
       };
       const ids = saved.vehicleIdsInOrder;
+      if (idCardImages.length > 0) {
+        const fd = new FormData();
+        for (const file of idCardImages) fd.append("files", file);
+        const docUp = await fetch(
+          `${rentalApiBase(roomId, rentalId)}/renter/documents`,
+          { method: "POST", headers: { ...clientAuthHeaders() }, body: fd },
+        );
+        if (!docUp.ok) {
+          throw new Error(await readApiError(docUp, "อัปโหลดเอกสารไม่สำเร็จ"));
+        }
+      }
+
       const pendingPhotos = photoSlots.some((b) => b.length > 0);
       if (pendingPhotos) {
         if (
@@ -358,22 +484,16 @@ export function RenterEditForm({
           const fd = new FormData();
           for (const file of batch) fd.append("files", file);
           const up = await fetch(
-            `${getClientBackendUrl()}/rooms/${encodeURIComponent(roomId)}/rentals/${encodeURIComponent(rentalId)}/vehicles/${encodeURIComponent(ids[i]!)}/photos`,
+            `${rentalApiBase(roomId, rentalId)}/vehicles/${encodeURIComponent(ids[i]!)}/photos`,
             { method: "POST", headers: { ...clientAuthHeaders() }, body: fd },
           );
           if (!up.ok) {
-            const pu = await up.json().catch(() => null);
-            const msg =
-              typeof pu?.message === "string"
-                ? pu.message
-                : Array.isArray(pu?.message)
-                  ? pu.message.join(", ")
-                  : `อัปโหลดรูปรถไม่สำเร็จ (${up.status})`;
-            throw new Error(msg);
+            throw new Error(await readApiError(up, "อัปโหลดรูปรถไม่สำเร็จ"));
           }
         }
       }
 
+      setIdCardImages([]);
       setVehicle1Images([]);
       setExtraVehicleImages((prev) => prev.map(() => []));
       setOk(true);
@@ -508,6 +628,21 @@ export function RenterEditForm({
               </div>
             </div>
           </div>
+
+          <EditableImageSection
+            title="รูปบัตรประชาชน / หลักฐาน"
+            hint="ลบรูปเดิมได้ทันที · รูปใหม่จะอัปโหลดเมื่อกดบันทึก"
+            existing={existingDocuments}
+            newFiles={idCardImages}
+            maxFiles={MAX_DOCUMENT_PHOTOS}
+            maxMb={MAX_DOCUMENT_MB}
+            deletingId={deletingImageId}
+            onDeleteExisting={deleteDocumentImage}
+            onAddFiles={addIdCardFiles}
+            onRemoveNewFile={removeIdCardFile}
+            onClearNewFiles={clearIdCardFiles}
+            fileInputRef={idCardInputRef}
+          />
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
@@ -677,82 +812,28 @@ export function RenterEditForm({
               />
             </div>
 
-            <div
-              className="sm:col-span-2 rounded-lg border border-dashed border-neutral-300 p-3 dark:border-white/15"
-              onDragOver={(ev) => ev.preventDefault()}
-              onDrop={(ev) => {
-                ev.preventDefault();
-                addVehicle1Files(Array.from(ev.dataTransfer.files));
-              }}
-            >
-              <label className="block text-sm font-semibold text-foreground">
-                แนบรูปยานพาหนะคันที่ 1 (หลายรูป)
-              </label>
-              <p className="mt-1 text-xs text-foreground/60">
-                เลือกหรือลากไฟล์ลงในกรอบ (เมื่อมีทะเบียนคันที่ 1) — ระบบอัปโหลดหลังจากกดบันทึก
-              </p>
-              <input
-                ref={vehicle1PhotoInputRef}
-                className="hidden"
-                type="file"
-                accept="image/*"
-                multiple
-                onChange={(ev) =>
-                  addVehicle1Files(
-                    Array.from(ev.currentTarget.files ?? []),
-                  )
-                }
-              />
-              <div className="mt-3 rounded-lg border border-neutral-200 bg-neutral-50 p-3 dark:border-white/10 dark:bg-white/[0.03]">
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => vehicle1PhotoInputRef.current?.click()}
-                    className="inline-flex items-center gap-2 rounded-md bg-brand px-3 py-2 text-xs font-semibold text-brand-foreground hover:bg-brand-hover"
-                  >
-                    <i className="fa-solid fa-image" aria-hidden="true" />
-                    เลือกรูปภาพ
-                  </button>
-                  <span className="text-xs text-foreground/60">
-                    หรือ Drag &amp; Drop
-                  </span>
-                </div>
+            {plateNumber.trim() ? (
+              <div className="sm:col-span-2">
+                <EditableImageSection
+                  title="รูปยานพาหนะคันที่ 1"
+                  hint="ลบรูปเดิมได้ทันที · รูปใหม่จะอัปโหลดเมื่อกดบันทึก (ต้องมีทะเบียนรถ)"
+                  existing={existingVehicle1Photos}
+                  existingLabel="รูปรถที่บันทึกแล้ว"
+                  newFiles={vehicle1Images}
+                  maxFiles={MAX_VEHICLE_PHOTOS}
+                  maxMb={MAX_VEHICLE_PHOTO_MB}
+                  deletingId={deletingImageId}
+                  onDeleteExisting={(photoId) => {
+                    if (!vehicle1Id) return;
+                    void deleteVehicleImage(vehicle1Id, photoId);
+                  }}
+                  onAddFiles={addVehicle1Files}
+                  onRemoveNewFile={removeVehicle1File}
+                  onClearNewFiles={clearVehicle1Files}
+                  fileInputRef={vehicle1PhotoInputRef}
+                />
               </div>
-              {vehicle1Images.length > 0 ? (
-                <div className="mt-2 flex items-center justify-between">
-                  <p className="text-xs text-foreground/60">
-                    เลือกแล้ว {vehicle1Images.length} รูป (จะอัปโหลดตอนบันทึก)
-                  </p>
-                  <button
-                    type="button"
-                    onClick={clearVehicle1Files}
-                    className="text-xs font-medium text-red-600 hover:text-red-700"
-                  >
-                    ลบทั้งหมด
-                  </button>
-                </div>
-              ) : null}
-              {vehicle1PreviewUrls.length > 0 ? (
-                <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
-                  {vehicle1PreviewUrls.map((url, idx) => (
-                    <div key={`${url}-${idx}`} className="relative">
-                      <img
-                        src={url}
-                        alt={`ตัวอย่างรถ ${idx + 1}`}
-                        className="h-20 w-full rounded-md object-cover"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => removeVehicle1File(idx)}
-                        className="absolute right-1 top-1 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-medium text-white hover:bg-black"
-                      >
-                        ลบ
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              ) : null}
-            </div>
+            ) : null}
 
             {extraVehicles.map((v, idx) => (
               <div
@@ -845,70 +926,29 @@ export function RenterEditForm({
                     />
                   </div>
 
-                  <div
-                    className="sm:col-span-2 rounded-lg border border-dashed border-neutral-300 p-3 dark:border-white/15"
-                    onDragOver={(ev) => ev.preventDefault()}
-                    onDrop={(ev) => {
-                      ev.preventDefault();
-                      addExtraVehicleFiles(
-                        idx,
-                        Array.from(ev.dataTransfer.files),
-                      );
-                    }}
-                  >
-                    <label className="block text-sm font-semibold text-foreground">
-                      แนบรูปยานพาหนะ (คันที่ {idx + 2})
-                    </label>
-                    <p className="mt-1 text-xs text-foreground/60">
-                      อัปโหลดหลังกดบันทึก — ต้องมีทะเบียนรถในคันนี้
-                    </p>
-                    <input
-                      className="mt-2 block w-full text-sm text-foreground"
-                      type="file"
-                      accept="image/*"
-                      multiple
-                      onChange={(ev) =>
-                        addExtraVehicleFiles(
-                          idx,
-                          Array.from(ev.currentTarget.files ?? []),
-                        )
-                      }
-                    />
-                    {(extraVehicleImages[idx]?.length ?? 0) > 0 ? (
-                      <div className="mt-2 flex items-center justify-between">
-                        <p className="text-xs text-foreground/60">
-                          เลือกแล้ว {extraVehicleImages[idx]!.length} รูป
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() => clearExtraVehicleFiles(idx)}
-                          className="text-xs font-medium text-red-600 hover:text-red-700"
-                        >
-                          ลบทั้งหมด
-                        </button>
-                      </div>
-                    ) : null}
-                    {(extraVehiclePreviewUrls[idx]?.length ?? 0) > 0 ? (
-                      <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
-                        {extraVehiclePreviewUrls[idx]!.map((url, fidx) => (
-                          <div key={`${url}-${fidx}`} className="relative">
-                            <img
-                              src={url}
-                              alt={`ตัวอย่าง ${fidx + 1}`}
-                              className="h-20 w-full rounded-md object-cover"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => removeExtraVehicleFile(idx, fidx)}
-                              className="absolute right-1 top-1 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-medium text-white hover:bg-black"
-                            >
-                              ลบ
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    ) : null}
-                  </div>
+                  {v.plateNumber.trim() ? (
+                    <div className="sm:col-span-2">
+                      <EditableImageSection
+                        title={`รูปยานพาหนะคันที่ ${idx + 2}`}
+                        hint="ลบรูปเดิมได้ทันที · รูปใหม่จะอัปโหลดเมื่อกดบันทึก"
+                        existing={existingExtraVehiclePhotos[idx] ?? []}
+                        existingLabel="รูปรถที่บันทึกแล้ว"
+                        newFiles={extraVehicleImages[idx] ?? []}
+                        maxFiles={MAX_VEHICLE_PHOTOS}
+                        maxMb={MAX_VEHICLE_PHOTO_MB}
+                        deletingId={deletingImageId}
+                        onDeleteExisting={(photoId) => {
+                          if (!v.id) return;
+                          void deleteVehicleImage(v.id, photoId);
+                        }}
+                        onAddFiles={(files) => addExtraVehicleFiles(idx, files)}
+                        onRemoveNewFile={(fidx) =>
+                          removeExtraVehicleFile(idx, fidx)
+                        }
+                        onClearNewFiles={() => clearExtraVehicleFiles(idx)}
+                      />
+                    </div>
+                  ) : null}
                 </div>
               </div>
             ))}

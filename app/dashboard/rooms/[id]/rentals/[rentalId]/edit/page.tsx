@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DashboardBackLink } from "@/components/dashboard-back-link";
 import { formatRoomAddressDisplay } from "@/lib/room-display";
+import { fileProxySrc } from "@/lib/file-proxy-url";
 import { backendFetch } from "@/lib/server-backend-fetch";
 import { RenterEditForm } from "./renter-edit-form";
 
@@ -39,6 +40,7 @@ export default async function RenterEditPage({ params }: Props) {
       district: string;
       province: string;
       postalCode: string;
+      documentImages: { id: string; path: string }[];
     };
     vehicles: {
       id: string;
@@ -47,6 +49,7 @@ export default async function RenterEditPage({ params }: Props) {
       details?: string | null;
       stickerNumber?: string | null;
       remoteCode?: string | null;
+      photoImages: { id: string; path: string }[];
     }[];
   };
 
@@ -102,7 +105,17 @@ export default async function RenterEditPage({ params }: Props) {
           ...data.renter,
           title: data.renter.title as "นาย" | "นางสาว" | "นาง",
         }}
-        initialVehicles={data.vehicles}
+        initialDocuments={data.renter.documentImages.map((d) => ({
+          id: d.id,
+          src: fileProxySrc(d.path),
+        }))}
+        initialVehicles={data.vehicles.map((v) => ({
+          ...v,
+          photoImages: v.photoImages.map((p) => ({
+            id: p.id,
+            src: fileProxySrc(p.path),
+          })),
+        }))}
       />
     </div>
   );
