@@ -2,6 +2,7 @@ import Link from "next/link";
 import { DashboardBackLink } from "@/components/dashboard-back-link";
 import { PaginationBar } from "@/components/pagination-bar";
 import { backendFetch } from "@/lib/server-backend-fetch";
+import { AdminRowActions } from "./admin-row-actions";
 
 type AdminRow = {
   id: string;
@@ -53,6 +54,7 @@ export default async function AdminsPage({ searchParams }: Props) {
     pageSize: number;
     total: number;
     totalPages: number;
+    actorId: string | null;
   };
 
   return (
@@ -90,12 +92,13 @@ export default async function AdminsPage({ searchParams }: Props) {
         </p>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white shadow-sm dark:border-white/10 dark:bg-neutral-950">
-          <table className="w-full min-w-[520px] text-left text-sm">
+          <table className="w-full min-w-[640px] text-left text-sm">
             <thead>
               <tr className="border-b border-neutral-200 bg-neutral-50 text-xs font-semibold uppercase tracking-wide text-foreground/55 dark:border-white/10 dark:bg-white/[0.04]">
                 <th className="px-4 py-3">ชื่อ</th>
                 <th className="px-4 py-3">อีเมล</th>
                 <th className="px-4 py-3">สร้างเมื่อ</th>
+                <th className="px-4 py-3 text-right">จัดการ</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-100 dark:divide-white/10">
@@ -103,10 +106,22 @@ export default async function AdminsPage({ searchParams }: Props) {
                 <tr key={row.id}>
                   <td className="px-4 py-3 font-medium text-foreground">
                     {row.displayName}
+                    {data.actorId === row.id ? (
+                      <span className="ml-2 text-xs font-normal text-foreground/50">
+                        (คุณ)
+                      </span>
+                    ) : null}
                   </td>
                   <td className="px-4 py-3 text-foreground/80">{row.email}</td>
                   <td className="whitespace-nowrap px-4 py-3 text-foreground/65">
                     {formatWhen(row.createdAt)}
+                  </td>
+                  <td className="px-4 py-3">
+                    <AdminRowActions
+                      adminId={row.id}
+                      displayName={row.displayName}
+                      isSelf={data.actorId === row.id}
+                    />
                   </td>
                 </tr>
               ))}

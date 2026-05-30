@@ -64,7 +64,7 @@ function clauseTitle(
   const p = document.createElement("p");
   p.className = "lease-clause-title";
   p.textContent = continued
-    ? `ข้อ ${n}. ${title} (ต่อ)`    /* ? `ข้อ ${n}. ${title} (ต่อ)` */
+    ? `ข้อ ${n}. ${title} (ต่อ)`
     : `ข้อ ${n}. ${title}`;
   return p;
 }
@@ -123,6 +123,7 @@ function distributeClause(
   }
 
   let continued = false;
+  let hasBodyOnPage = false;
   let { section, body } = newClauseSection(n, title, continued);
   getPage().appendChild(section);
 
@@ -137,19 +138,30 @@ function distributeClause(
         getPage().removeChild(section);
       }
 
-      continued = true;
+      /* (ต่อ) เฉพาะเมื่อมีเนื้อหาข้อนี้บนหน้าก่อนแล้ว — ไม่ใช่เมื่อย้ายทั้งข้อไปหน้าใหม่ */
+      continued = hasBodyOnPage || body.childNodes.length > 0;
       if (getPage().childNodes.length > 0) newPage();
-      ({ section, body } = newClauseSection(n, title, true));
+      ({ section, body } = newClauseSection(n, title, continued));
       getPage().appendChild(section);
       body.appendChild(piece);
 
       if (!fitsOnPage(getPage(), measure, maxH, section)) {
         body.removeChild(piece);
+        if (body.childNodes.length === 0) {
+          getPage().removeChild(section);
+        }
+        continued = hasBodyOnPage || body.childNodes.length > 0;
         newPage();
-        ({ section, body } = newClauseSection(n, title, true));
+        ({ section, body } = newClauseSection(n, title, continued));
         getPage().appendChild(section);
         body.appendChild(piece);
       }
+
+      if (body.childNodes.length > 0) {
+        hasBodyOnPage = true;
+      }
+    } else {
+      hasBodyOnPage = true;
     }
   }
 }
