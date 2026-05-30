@@ -26,7 +26,11 @@ export async function FloorPlan() {
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
             {section.rooms.map((room) => (
-              <FloorPlanRoom key={room.id} room={room} />
+              <FloorPlanRoom
+                key={room.id}
+                room={room}
+                building={section.building}
+              />
             ))}
           </div>
         </section>
@@ -43,7 +47,7 @@ export async function FloorPlan() {
         </span>
         <span className="flex items-center gap-2">
           <span className="h-4 w-4 rounded bg-[#d96a5c]" />
-          ต้องติดตาม
+          ต้องติดตาม / ค้างชำระ
         </span>
       </div>
     </div>

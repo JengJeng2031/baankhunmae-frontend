@@ -24,8 +24,6 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const floorActive =
     pathname === "/dashboard" || pathname === "/dashboard/";
   const overviewActive = pathname.startsWith("/dashboard/overview");
-  const followUpActive = pathname.startsWith("/dashboard/follow-up");
-  const expiringActive = pathname.startsWith("/dashboard/expiring");
   const auditActive = pathname.startsWith("/dashboard/audit");
   const adminsActive = pathname.startsWith("/dashboard/admins");
 
@@ -172,20 +170,6 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               className={navItemClass(overviewActive)}
             >
               ภาพรวม
-            </Link>
-            <Link
-              href="/dashboard/follow-up"
-              onClick={() => setSidebarOpen(false)}
-              className={navItemClass(followUpActive)}
-            >
-              ห้องต้องติดตาม
-            </Link>
-            <Link
-              href="/dashboard/expiring"
-              onClick={() => setSidebarOpen(false)}
-              className={navItemClass(expiringActive)}
-            >
-              สัญญาใกล้หมดอายุ
             </Link>
             <Link
               href="/dashboard/audit"

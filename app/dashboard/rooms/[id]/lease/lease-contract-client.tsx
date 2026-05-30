@@ -10,6 +10,7 @@ import { FontAwesomeIcon } from "@/components/font-awesome-icon";
 import { ImagePreviewGrid } from "@/components/image-preview-grid";
 import { clientAuthHeaders } from "@/lib/client-auth-headers";
 import { getClientBackendUrl } from "@/lib/client-backend";
+import { formatRoomAddressDisplay } from "@/lib/room-display";
 import { fileProxySrc } from "@/lib/file-proxy-url";
 import { swalAlert, swalToast } from "@/lib/swal";
 import type { RenterCardRental } from "../room-renter-cards";
@@ -250,7 +251,7 @@ function LeaseDocDisclosure({
 
 function buildLeasePrintData(
   rental: LeaseRental,
-  buildingName: string,
+  building: { id: string; code: string; name: string },
   roomLabel: string,
   inventoryNames: string[],
 ): LeasePrintData | null {
@@ -266,8 +267,8 @@ function buildLeasePrintData(
     return null;
   }
   return {
-    buildingName,
-    roomLabel,
+    buildingName: building.name,
+    roomLabel: formatRoomAddressDisplay(roomLabel, building),
     leaseTermMonths: rental.leaseTermMonths ?? 12,
     startedAt: rental.startedAt,
     leaseExpectedEndAt: rental.leaseExpectedEndAt,
@@ -411,7 +412,7 @@ function MeterCard({ roomId, rental }: { roomId: string; rental: LeaseRental }) 
 
 export function LeaseContractClient({
   roomId,
-  buildingName,
+  building,
   roomLabel,
   roomPriceBaht,
   roomRentCycle,
@@ -419,7 +420,7 @@ export function LeaseContractClient({
   rentals,
 }: {
   roomId: string;
-  buildingName: string;
+  building: { id: string; code: string; name: string };
   roomLabel: string;
   roomPriceBaht: number;
   roomRentCycle: "daily" | "monthly";
@@ -465,7 +466,7 @@ export function LeaseContractClient({
           : "—";
         const printData = buildLeasePrintData(
           rental,
-          buildingName,
+          building,
           roomLabel,
           inventoryNames,
         );
@@ -568,7 +569,7 @@ export function LeaseContractClient({
             <MeterCard roomId={roomId} rental={rental} />
 
             <RentalDocumentsSection
-              buildingName={buildingName}
+              building={building}
               roomLabel={roomLabel}
               roomPriceBaht={roomPriceBaht}
               rental={rental}

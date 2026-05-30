@@ -2,8 +2,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { backendFetch } from "@/lib/server-backend-fetch";
 import type { RoomStatus } from "../../floor-plan-data";
-import { RoomEndedRentals } from "./room-ended-rentals";
-import { RoomFollowUpToggle } from "./room-follow-up-toggle";
 import { RoomRenterCards, type RenterCardRental } from "./room-renter-cards";
 
 type Props = { params: Promise<{ id: string }> };
@@ -15,7 +13,7 @@ function statusLabelTh(status: RoomStatus): string {
     case "occupied":
       return "มีผู้เข้าพัก";
     case "occupied_warn":
-      return "ต้องติดตาม";
+      return "ต้องติดตาม / ค้างชำระ";
     default:
       return "—";
   }
@@ -37,12 +35,6 @@ export default async function RoomDetailPage({ params }: Props) {
     rentCycle: "daily" | "monthly";
     priceBaht: number;
     activeRentals: RenterCardRental[];
-    endedRentals?: {
-      id: string;
-      startedAt: string;
-      endedAt: string | null;
-      renter: { title: string; firstName: string; lastName: string };
-    }[];
   };
 
   const renters = room.activeRentals ?? [];
@@ -51,20 +43,9 @@ export default async function RoomDetailPage({ params }: Props) {
 
   return (
     <div className="w-full text-center">
-      <p
-        className={
-          room.status === "occupied_warn"
-            ? "mt-4 text-sm font-semibold text-[#d96a5c]"
-            : "mt-4 text-sm font-medium text-brand"
-        }
-      >
+      <p className="mt-4 text-sm font-medium text-brand">
         {statusLabelTh(room.status)}
       </p>
-      <RoomFollowUpToggle
-        roomId={room.id}
-        status={room.status}
-        hasActiveRentals={renters.length > 0}
-      />
 
       <p className="mt-3 text-sm text-foreground/70">
         ราคา:{" "}
@@ -101,11 +82,9 @@ export default async function RoomDetailPage({ params }: Props) {
       {!canAddMore ? (
         <p className="mt-2 text-xs text-foreground/50">
           เพิ่มผู้เข้าพักได้สูงสุด {maxOccupants} คนต่อห้อง — ถ้าต้องเปลี่ยนคน
-          ให้ปิดสัญญารายการเดิมก่อน
+          ให้ลบรายการเดิมออกก่อน
         </p>
       ) : null}
-
-      <RoomEndedRentals roomId={room.id} rentals={room.endedRentals ?? []} />
     </div>
   );
 }

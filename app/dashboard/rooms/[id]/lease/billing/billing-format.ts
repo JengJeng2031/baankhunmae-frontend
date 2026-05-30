@@ -1,3 +1,8 @@
+import {
+  formatRoomAddressDisplay,
+  type RoomBuildingRef,
+} from "@/lib/room-display";
+
 const THAI_DIGIT = [
   "ศูนย์",
   "หนึ่ง",
@@ -99,11 +104,16 @@ export function formatNationalIdCompact(id: string): string {
   return digits;
 }
 
+/** แสดงห้องบนเอกสาร — เช่น `261 (อาคาร1/ห้อง1)` */
 export function formatRoomDisplay(
   roomLabel: string,
-  buildingName: string,
+  building: RoomBuildingRef | string,
 ): string {
-  const b = buildingName.trim();
-  if (!b) return roomLabel;
-  return `${roomLabel} (${b})`;
+  if (typeof building === "string") {
+    return formatRoomAddressDisplay(roomLabel, {
+      id: "",
+      code: building.trim(),
+    });
+  }
+  return formatRoomAddressDisplay(roomLabel, building);
 }

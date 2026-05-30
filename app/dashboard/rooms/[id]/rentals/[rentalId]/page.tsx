@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DashboardBackLink } from "@/components/dashboard-back-link";
 import { ImagePreviewGrid } from "@/components/image-preview-grid";
+import { formatRoomAddressDisplay } from "@/lib/room-display";
 import { fileProxySrc } from "@/lib/file-proxy-url";
 import { backendFetch } from "@/lib/server-backend-fetch";
 
@@ -23,7 +24,13 @@ export default async function RentalDetailPage({ params }: Props) {
     endedAt: string | null;
     leaseTermMonths?: number;
     leaseExpectedEndAt?: string;
-    room: { id: string; label: string; buildingName: string };
+    room: {
+      id: string;
+      label: string;
+      buildingId: string;
+      buildingCode: string;
+      buildingName: string;
+    };
     renter: {
       title: string;
       firstName: string;
@@ -60,6 +67,10 @@ export default async function RentalDetailPage({ params }: Props) {
     return fileProxySrc(path);
   }
   const fullName = `${r.title}${r.firstName} ${r.lastName}`;
+  const roomDisplay = formatRoomAddressDisplay(data.room.label, {
+    id: data.room.buildingId,
+    code: data.room.buildingCode,
+  });
   const birthIso = `${String(r.birthYear).padStart(4, "0")}-${String(r.birthMonth).padStart(2, "0")}-${String(r.birthDay).padStart(2, "0")}`;
   const leaseMonths = data.leaseTermMonths ?? 12;
   const leaseEndLabel = data.leaseExpectedEndAt
@@ -75,11 +86,11 @@ export default async function RentalDetailPage({ params }: Props) {
       <div className="mb-5">
         <DashboardBackLink
           href={`/dashboard/rooms/${encodeURIComponent(roomId)}`}
-          destinationHint={`${data.room.buildingName} · ห้อง ${data.room.label}`}
+          destinationHint={`${data.room.buildingName} · ${roomDisplay}`}
         />
       </div>
       <p className="text-sm text-foreground/60">
-        {data.room.buildingName} · ห้อง {data.room.label}
+        {data.room.buildingName} · {roomDisplay}
       </p>
       <h1 className="mt-2 text-xl font-semibold text-foreground">
         ข้อมูลผู้เข้าพัก

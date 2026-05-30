@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DashboardBackLink } from "@/components/dashboard-back-link";
+import { formatRoomAddressDisplay } from "@/lib/room-display";
 import { backendFetch } from "@/lib/server-backend-fetch";
 import { RenterEditForm } from "./renter-edit-form";
 
@@ -15,7 +16,12 @@ export default async function RenterEditPage({ params }: Props) {
   if (!res.ok) throw new Error(`Failed to load renter (${res.status})`);
 
   const data = (await res.json()) as {
-    room: { label: string; buildingName: string };
+    room: {
+      label: string;
+      buildingId: string;
+      buildingCode: string;
+      buildingName: string;
+    };
     endedAt: string | null;
     renter: {
       title: string;
@@ -44,6 +50,11 @@ export default async function RenterEditPage({ params }: Props) {
     }[];
   };
 
+  const roomDisplay = formatRoomAddressDisplay(data.room.label, {
+    id: data.room.buildingId,
+    code: data.room.buildingCode,
+  });
+
   if (data.endedAt) {
     return (
       <div className="w-full">
@@ -51,7 +62,7 @@ export default async function RenterEditPage({ params }: Props) {
           <DashboardBackLink
             href={`/dashboard/rooms/${encodeURIComponent(roomId)}`}
             label="กลับหน้าห้อง"
-            destinationHint={`${data.room.buildingName} · ห้อง ${data.room.label}`}
+            destinationHint={`${data.room.buildingName} · ${roomDisplay}`}
           />
         </div>
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
@@ -80,7 +91,7 @@ export default async function RenterEditPage({ params }: Props) {
       <div className="mb-5">
         <DashboardBackLink
           href={`/dashboard/rooms/${encodeURIComponent(roomId)}/rentals/${encodeURIComponent(rentalId)}`}
-          destinationHint={`${data.room.buildingName} · ห้อง ${data.room.label} — ข้อมูลผู้เข้าพัก`}
+          destinationHint={`${data.room.buildingName} · ${roomDisplay} — ข้อมูลผู้เข้าพัก`}
         />
       </div>
       <h1 className="text-2xl font-semibold text-foreground">แก้ไขข้อมูลผู้เช่า</h1>

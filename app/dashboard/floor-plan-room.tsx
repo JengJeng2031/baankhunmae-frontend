@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { formatRoomAddressDisplay } from "@/lib/room-display";
 import type { FloorRoom, RoomStatus } from "./floor-plan-data";
 import { OccupantIcon } from "./occupant-icon";
 
@@ -17,9 +18,11 @@ function statusClasses(status: RoomStatus): string {
 
 type Props = {
   room: FloorRoom;
+  building: { id: string; code: string };
 };
 
-export function FloorPlanRoom({ room }: Props) {
+export function FloorPlanRoom({ room, building }: Props) {
+  const roomTitle = formatRoomAddressDisplay(room.label, building);
   const showIcon = room.status !== "vacant";
   const priceLabel =
     room.rentCycle === "daily"
@@ -28,8 +31,11 @@ export function FloorPlanRoom({ room }: Props) {
 
   return (
     <div className="flex min-w-0 flex-col items-center gap-2">
-      <span className="max-w-full truncate text-center text-xs font-medium text-foreground sm:text-sm">
-        {room.label}
+      <span
+        className="max-w-full truncate text-center text-xs font-medium text-foreground sm:text-sm"
+        title={roomTitle}
+      >
+        {roomTitle}
       </span>
       <span className="text-[11px] font-medium text-foreground/60 sm:text-xs">
         {priceLabel}

@@ -52,7 +52,7 @@ type RentalForBilling = {
 };
 
 type Props = {
-  buildingName: string;
+  building: { id: string; code: string; name: string };
   roomLabel: string;
   roomPriceBaht: number;
   rental: RentalForBilling;
@@ -69,7 +69,7 @@ function monthOptions(): { value: number; label: string }[] {
 }
 
 export function RentalDocumentsSection({
-  buildingName,
+  building,
   roomLabel,
   roomPriceBaht,
   rental,
@@ -87,7 +87,7 @@ export function RentalDocumentsSection({
     setForm(defaultBillingFormState(rental, roomPriceBaht));
   }, [rental.id, rental.waterMeterOnMoveIn, rental.electricMeterOnMoveIn, roomPriceBaht]);
 
-  const roomDisplay = formatRoomDisplay(roomLabel, buildingName);
+  const roomDisplay = formatRoomDisplay(roomLabel, building);
   const linePreview = useMemo(() => {
     if (selected === "lease") return null;
     return buildLineItemsFromForm(form, roomDisplay, roomPriceBaht);
@@ -117,7 +117,7 @@ export function RentalDocumentsSection({
     }
     if ((selected === "invoice" || selected === "receipt") && leasePrintData) {
       const data = buildBillingPrintData(selected, form, {
-        buildingName,
+        building,
         roomLabel,
         roomPriceBaht,
         renter: leasePrintData.renter,
@@ -125,7 +125,7 @@ export function RentalDocumentsSection({
       return <BillingSlipDocument data={data} />;
     }
     return null;
-  }, [selected, form, leasePrintData, buildingName, roomLabel, roomPriceBaht]);
+  }, [selected, form, leasePrintData, building, roomLabel, roomPriceBaht]);
 
   function patchForm(partial: Partial<BillingFormState>) {
     setForm((prev) => ({ ...prev, ...partial }));

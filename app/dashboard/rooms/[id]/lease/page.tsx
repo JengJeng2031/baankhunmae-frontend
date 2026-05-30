@@ -12,7 +12,7 @@ export default async function RoomLeasePage({ params }: Props) {
 
   const room = (await res.json()) as {
     id: string;
-    building: { name: string };
+    building: { id: string; code: string; name: string };
     label: string;
     priceBaht: number;
     rentCycle: "daily" | "monthly";
@@ -44,7 +44,7 @@ export default async function RoomLeasePage({ params }: Props) {
       </p>
       <LeaseContractClient
         roomId={room.id}
-        buildingName={room.building.name}
+        building={room.building}
         roomLabel={room.label}
         roomPriceBaht={room.priceBaht}
         roomRentCycle={room.rentCycle}

@@ -1,3 +1,4 @@
+import type { RoomBuildingRef } from "@/lib/room-display";
 import type { LeasePrintData } from "../lease-contract-print-document";
 import {
   BILLING_DEFAULT_FURNITURE_BAHT,
@@ -55,13 +56,13 @@ export function buildBillingPrintData(
   kind: "invoice" | "receipt",
   form: BillingFormState,
   meta: {
-    buildingName: string;
+    building: RoomBuildingRef;
     roomLabel: string;
     roomPriceBaht: number;
     renter: LeasePrintData["renter"];
   },
 ): BillingPrintData {
-  const roomDisplay = formatRoomDisplay(meta.roomLabel, meta.buildingName);
+  const roomDisplay = formatRoomDisplay(meta.roomLabel, meta.building);
   const lineItems = buildLineItemsFromForm(form, roomDisplay, meta.roomPriceBaht);
   const totalAmount = lineTotal(lineItems);
   const docDate = form.documentDate

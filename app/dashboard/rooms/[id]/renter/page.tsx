@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { DashboardBackLink } from "@/components/dashboard-back-link";
+import { formatRoomAddressDisplay } from "@/lib/room-display";
 import { backendFetch } from "@/lib/server-backend-fetch";
 import { RenterForm } from "./renter-form";
 
@@ -12,15 +13,20 @@ export default async function AddRenterPage({ params }: Props) {
   if (!res.ok) throw new Error(`Failed to load room (${res.status})`);
   const room = (await res.json()) as {
     label: string;
-    building: { name: string };
+    building: { id: string; code: string; name: string };
   };
+
+  const roomDisplay = formatRoomAddressDisplay(room.label, {
+    id: room.building.id,
+    code: room.building.code,
+  });
 
   return (
     <div className="w-full">
       <div className="mb-5">
         <DashboardBackLink
           href={`/dashboard/rooms/${encodeURIComponent(id)}`}
-          destinationHint={`${room.building.name} · ห้อง ${room.label}`}
+          destinationHint={`${room.building.name} · ${roomDisplay}`}
         />
       </div>
       <h1 className="text-2xl font-semibold text-foreground">เพิ่มข้อมูลผู้เช่า</h1>
