@@ -10,7 +10,7 @@ import { FontAwesomeIcon } from "@/components/font-awesome-icon";
 import { ImagePreviewGrid } from "@/components/image-preview-grid";
 import { clientAuthHeaders } from "@/lib/client-auth-headers";
 import { getClientBackendUrl } from "@/lib/client-backend";
-import { formatRoomAddressDisplay } from "@/lib/room-display";
+import { formatLeaseRoomLabelForContract } from "@/lib/room-display";
 import { fileProxySrc } from "@/lib/file-proxy-url";
 import { swalAlert, swalToast } from "@/lib/swal";
 import type { RenterCardRental } from "../room-renter-cards";
@@ -268,7 +268,11 @@ function buildLeasePrintData(
   }
   return {
     buildingName: building.name,
-    roomLabel: formatRoomAddressDisplay(roomLabel, building),
+    roomLabel: formatLeaseRoomLabelForContract(
+      building.id,
+      roomLabel,
+      building,
+    ),
     leaseTermMonths: rental.leaseTermMonths ?? 12,
     startedAt: rental.startedAt,
     leaseExpectedEndAt: rental.leaseExpectedEndAt,

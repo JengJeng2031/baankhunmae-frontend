@@ -64,7 +64,7 @@ function clauseTitle(
   const p = document.createElement("p");
   p.className = "lease-clause-title";
   p.textContent = continued
-    ? `ข้อ ${n}. ${title}`    /* ? `ข้อ ${n}. ${title} (ต่อ)` */
+    ? `ข้อ ${n}. ${title} (ต่อ)`    /* ? `ข้อ ${n}. ${title} (ต่อ)` */
     : `ข้อ ${n}. ${title}`;
   return p;
 }
