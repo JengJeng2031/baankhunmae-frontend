@@ -19,6 +19,10 @@ export type BillingFormState = {
   electricMeterPrev: number;
   electricMeterCurrent: number;
   furnitureFeeBaht: number;
+  /** ใบเสร็จแรกเข้า — ค่าเช่าล่วงหน้า (บาท) */
+  advanceRentBaht: number;
+  /** ใบเสร็จประกันห้อง — เงินประกัน (บาท) */
+  depositBaht: number;
   note: string;
 };
 

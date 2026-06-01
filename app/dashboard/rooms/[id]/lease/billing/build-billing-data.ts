@@ -124,16 +124,11 @@ export function buildMoveInReceiptPrintData(
   meta: {
     building: RoomBuildingRef;
     roomLabel: string;
-    roomPriceBaht: number;
-    roomRentCycle: "daily" | "monthly";
     renter: LeasePrintData["renter"];
   },
 ): BillingPrintData {
   const roomDisplay = formatRoomDisplay(meta.roomLabel, meta.building);
-  const { advanceRentBaht } = moveInBillingAmounts(
-    meta.roomPriceBaht,
-    meta.roomRentCycle,
-  );
+  const amount = Math.max(0, form.advanceRentBaht);
   return buildReceiptLikePrintData("moveInReceipt", form, {
     building: meta.building,
     roomLabel: meta.roomLabel,
@@ -142,7 +137,7 @@ export function buildMoveInReceiptPrintData(
     lineItems: [
       {
         description: `ค่าเช่าล่วงหน้า (Advance rent) ${roomDisplay} — ใบเสร็จแรกเข้า`,
-        amount: advanceRentBaht,
+        amount,
       },
     ],
   });
@@ -153,16 +148,11 @@ export function buildDepositReceiptPrintData(
   meta: {
     building: RoomBuildingRef;
     roomLabel: string;
-    roomPriceBaht: number;
-    roomRentCycle: "daily" | "monthly";
     renter: LeasePrintData["renter"];
   },
 ): BillingPrintData {
   const roomDisplay = formatRoomDisplay(meta.roomLabel, meta.building);
-  const { depositBaht } = moveInBillingAmounts(
-    meta.roomPriceBaht,
-    meta.roomRentCycle,
-  );
+  const amount = Math.max(0, form.depositBaht);
   return buildReceiptLikePrintData("depositReceipt", form, {
     building: meta.building,
     roomLabel: meta.roomLabel,
@@ -171,7 +161,7 @@ export function buildDepositReceiptPrintData(
     lineItems: [
       {
         description: `เงินประกันห้อง (Security deposit) ${roomDisplay}`,
-        amount: depositBaht,
+        amount,
       },
     ],
   });
@@ -229,11 +219,16 @@ export function defaultBillingFormState(
     electricMeterOnMoveIn: number | null;
   },
   roomPriceBaht: number,
+  roomRentCycle: "daily" | "monthly" = "monthly",
 ): BillingFormState {
   const now = new Date();
   const y = now.getFullYear();
   const m = String(now.getMonth() + 1).padStart(2, "0");
   const tail = String(now.getTime() % 10000).padStart(4, "0");
+  const { advanceRentBaht, depositBaht } = moveInBillingAmounts(
+    roomPriceBaht,
+    roomRentCycle,
+  );
   return {
     documentDate: now.toISOString().slice(0, 10),
     invoiceId: `INV${y}${m}${tail}`,
@@ -249,6 +244,8 @@ export function defaultBillingFormState(
     electricMeterPrev: rental.electricMeterOnMoveIn ?? 0,
     electricMeterCurrent: rental.electricMeterOnMoveIn ?? 0,
     furnitureFeeBaht: BILLING_DEFAULT_FURNITURE_BAHT,
+    advanceRentBaht,
+    depositBaht,
     note: "",
   };
 }

@@ -109,13 +109,19 @@ export function RentalDocumentsSection({
 }: Props) {
   const [selected, setSelected] = useState<DocKind>("moveInReceipt");
   const [form, setForm] = useState<BillingFormState>(() =>
-    defaultBillingFormState(rental, roomPriceBaht),
+    defaultBillingFormState(rental, roomPriceBaht, roomRentCycle),
   );
   const [previewOpen, setPreviewOpen] = useState(false);
 
   useEffect(() => {
-    setForm(defaultBillingFormState(rental, roomPriceBaht));
-  }, [rental.id, rental.waterMeterOnMoveIn, rental.electricMeterOnMoveIn, roomPriceBaht]);
+    setForm(defaultBillingFormState(rental, roomPriceBaht, roomRentCycle));
+  }, [
+    rental.id,
+    rental.waterMeterOnMoveIn,
+    rental.electricMeterOnMoveIn,
+    roomPriceBaht,
+    roomRentCycle,
+  ]);
 
   const roomDisplay = formatRoomDisplay(roomLabel, building);
   const moveInAmounts = useMemo(
@@ -128,7 +134,7 @@ export function RentalDocumentsSection({
       return [
         {
           description: `ค่าเช่าล่วงหน้า (Advance rent) ${roomDisplay} — ใบเสร็จแรกเข้า`,
-          amount: moveInAmounts.advanceRentBaht,
+          amount: Math.max(0, form.advanceRentBaht),
         },
       ];
     }
@@ -136,7 +142,7 @@ export function RentalDocumentsSection({
       return [
         {
           description: `เงินประกันห้อง (Security deposit) ${roomDisplay}`,
-          amount: moveInAmounts.depositBaht,
+          amount: Math.max(0, form.depositBaht),
         },
       ];
     }
@@ -144,7 +150,7 @@ export function RentalDocumentsSection({
       return buildLineItemsFromForm(form, roomDisplay, roomPriceBaht);
     }
     return null;
-  }, [selected, form, roomDisplay, roomPriceBaht, moveInAmounts]);
+  }, [selected, form, roomDisplay, roomPriceBaht]);
 
   const lineTotalAmount = linePreview
     ? linePreview.reduce((s, i) => s + i.amount, 0)
@@ -187,11 +193,10 @@ export function RentalDocumentsSection({
             building,
             roomLabel,
             roomPriceBaht,
-            roomRentCycle,
             renter: leasePrintData.renter,
           }
         : null,
-    [leasePrintData, building, roomLabel, roomPriceBaht, roomRentCycle],
+    [leasePrintData, building, roomLabel, roomPriceBaht],
   );
 
   const previewContent = useMemo(() => {
@@ -243,6 +248,14 @@ export function RentalDocumentsSection({
     }
     if (selected === "depositReceipt" && !form.depositReceiptId.trim()) {
       void swalAlert("กรุณาระบุเลขที่ใบเสร็จประกันห้อง", "warning");
+      return;
+    }
+    if (selected === "moveInReceipt" && form.advanceRentBaht <= 0) {
+      void swalAlert("กรุณาระบุจำนวนเงินค่าเช่าล่วงหน้า", "warning");
+      return;
+    }
+    if (selected === "depositReceipt" && form.depositBaht <= 0) {
+      void swalAlert("กรุณาระบุจำนวนเงินประกันห้อง", "warning");
       return;
     }
     setPreviewOpen(true);
@@ -341,6 +354,57 @@ export function RentalDocumentsSection({
                   className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 font-mono text-sm dark:border-white/15 dark:bg-neutral-900"
                 />
               </label>
+              <label className="block text-left text-sm sm:col-span-2">
+                <span className="font-medium text-foreground">
+                  {selected === "moveInReceipt"
+                    ? "ค่าเช่าล่วงหน้า (บาท)"
+                    : "เงินประกันห้อง (บาท)"}
+                </span>
+                <input
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  value={
+                    selected === "moveInReceipt"
+                      ? form.advanceRentBaht
+                      : form.depositBaht
+                  }
+                  onChange={(e) => {
+                    const n = Number(e.target.value);
+                    const amount = Number.isFinite(n) ? Math.max(0, n) : 0;
+                    patchForm(
+                      selected === "moveInReceipt"
+                        ? { advanceRentBaht: amount }
+                        : { depositBaht: amount },
+                    );
+                  }}
+                  className="mt-1 w-full max-w-xs rounded-lg border border-neutral-200 bg-white px-3 py-2 tabular-nums dark:border-white/15 dark:bg-neutral-900"
+                />
+                <span className="mt-1 block text-xs text-foreground/50">
+                  ค่าเริ่มต้นจากห้อง:{" "}
+                  {formatLinePreview(
+                    selected === "moveInReceipt"
+                      ? moveInAmounts.advanceRentBaht
+                      : moveInAmounts.depositBaht,
+                  )}{" "}
+                  บาท
+                  <button
+                    type="button"
+                    onClick={() =>
+                      patchForm(
+                        selected === "moveInReceipt"
+                          ? {
+                              advanceRentBaht: moveInAmounts.advanceRentBaht,
+                            }
+                          : { depositBaht: moveInAmounts.depositBaht },
+                      )
+                    }
+                    className="ml-2 font-medium text-brand underline-offset-2 hover:underline"
+                  >
+                    ใช้ค่านี้
+                  </button>
+                </span>
+              </label>
             </div>
             <label className="block text-left text-sm">
               <span className="font-medium text-foreground">หมายเหตุ</span>
@@ -352,7 +416,7 @@ export function RentalDocumentsSection({
                 className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm dark:border-white/15 dark:bg-neutral-900"
               />
             </label>
-            {moveInAmounts.depositNote && selected === "depositReceipt" ? (
+            {moveInAmounts.depositNote ? (
               <p className="rounded-lg bg-brand-muted/40 px-3 py-2 text-xs leading-relaxed text-foreground/65 dark:bg-brand/15">
                 {moveInAmounts.depositNote}
               </p>
@@ -594,7 +658,9 @@ export function RentalDocumentsSection({
             <button
               type="button"
               onClick={() =>
-                setForm(defaultBillingFormState(rental, roomPriceBaht))
+                setForm(
+                  defaultBillingFormState(rental, roomPriceBaht, roomRentCycle),
+                )
               }
               className="text-sm font-medium text-foreground/55 underline-offset-2 hover:text-brand hover:underline"
             >
