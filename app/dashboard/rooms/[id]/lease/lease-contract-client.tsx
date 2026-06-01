@@ -576,6 +576,7 @@ export function LeaseContractClient({
               building={building}
               roomLabel={roomLabel}
               roomPriceBaht={roomPriceBaht}
+              roomRentCycle={roomRentCycle}
               rental={rental}
               leasePrintData={printData}
               tenantFileLabel={`${rental.renter.firstName}-${rental.renter.lastName}`}

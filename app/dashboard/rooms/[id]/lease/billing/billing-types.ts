@@ -1,7 +1,15 @@
+export type BillingSlipKind =
+  | "invoice"
+  | "receipt"
+  | "moveInReceipt"
+  | "depositReceipt";
+
 export type BillingFormState = {
   documentDate: string;
   invoiceId: string;
   receiptId: string;
+  moveInReceiptId: string;
+  depositReceiptId: string;
   invoiceRefId: string;
   billingMonth: number;
   billingYear: number;
@@ -27,7 +35,7 @@ export type BillingCustomer = {
 };
 
 export type BillingPrintData = {
-  kind: "invoice" | "receipt";
+  kind: BillingSlipKind;
   documentId: string;
   refDocumentId: string | null;
   documentDate: string;

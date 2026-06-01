@@ -11,13 +11,21 @@ import type { BillingFormState } from "./billing-types";
 import { formatLinePreview } from "./build-billing-data";
 import {
   buildBillingPrintData,
+  buildDepositReceiptPrintData,
   buildLineItemsFromForm,
+  buildMoveInReceiptPrintData,
   defaultBillingFormState,
+  moveInBillingAmounts,
 } from "./build-billing-data";
 import { formatRoomDisplay } from "./billing-format";
 import { BILLING_RATES } from "./billing-business-constants";
 
-type DocKind = "lease" | "invoice" | "receipt";
+type DocKind =
+  | "lease"
+  | "invoice"
+  | "receipt"
+  | "moveInReceipt"
+  | "depositReceipt";
 
 const DOC_OPTIONS: {
   kind: DocKind;
@@ -30,6 +38,18 @@ const DOC_OPTIONS: {
     title: "สัญญาเช่า",
     subtitle: "สัญญา 4 หน้า · ข้อมูลผู้เช่าและห้อง",
     icon: "fa-file-contract",
+  },
+  {
+    kind: "moveInReceipt",
+    title: "ใบเสร็จแรกเข้า",
+    subtitle: "ต้นฉบับ + สำเนา · ค่าเช่าล่วงหน้างวดแรก",
+    icon: "fa-file-invoice-dollar",
+  },
+  {
+    kind: "depositReceipt",
+    title: "ใบเสร็จประกันห้อง",
+    subtitle: "ต้นฉบับ + สำเนา · เงินประกัน 1 เดือน",
+    icon: "fa-shield-halved",
   },
   {
     kind: "invoice",
@@ -55,6 +75,7 @@ type Props = {
   building: { id: string; code: string; name: string };
   roomLabel: string;
   roomPriceBaht: number;
+  roomRentCycle: "daily" | "monthly";
   rental: RentalForBilling;
   leasePrintData: LeasePrintData | null;
   tenantFileLabel: string;
@@ -68,16 +89,25 @@ function monthOptions(): { value: number; label: string }[] {
   }));
 }
 
+function isMonthlyBilling(kind: DocKind): boolean {
+  return kind === "invoice" || kind === "receipt";
+}
+
+function isMoveInSlip(kind: DocKind): boolean {
+  return kind === "moveInReceipt" || kind === "depositReceipt";
+}
+
 export function RentalDocumentsSection({
   building,
   roomLabel,
   roomPriceBaht,
+  roomRentCycle,
   rental,
   leasePrintData,
   tenantFileLabel,
   onMissingLeaseData,
 }: Props) {
-  const [selected, setSelected] = useState<DocKind>("invoice");
+  const [selected, setSelected] = useState<DocKind>("moveInReceipt");
   const [form, setForm] = useState<BillingFormState>(() =>
     defaultBillingFormState(rental, roomPriceBaht),
   );
@@ -88,44 +118,107 @@ export function RentalDocumentsSection({
   }, [rental.id, rental.waterMeterOnMoveIn, rental.electricMeterOnMoveIn, roomPriceBaht]);
 
   const roomDisplay = formatRoomDisplay(roomLabel, building);
-  const linePreview = useMemo(() => {
-    if (selected === "lease") return null;
-    return buildLineItemsFromForm(form, roomDisplay, roomPriceBaht);
-  }, [selected, form, roomDisplay, roomPriceBaht]);
+  const moveInAmounts = useMemo(
+    () => moveInBillingAmounts(roomPriceBaht, roomRentCycle),
+    [roomPriceBaht, roomRentCycle],
+  );
 
-  const lineTotal = linePreview
+  const linePreview = useMemo(() => {
+    if (selected === "moveInReceipt") {
+      return [
+        {
+          description: `ค่าเช่าล่วงหน้า (Advance rent) ${roomDisplay} — ใบเสร็จแรกเข้า`,
+          amount: moveInAmounts.advanceRentBaht,
+        },
+      ];
+    }
+    if (selected === "depositReceipt") {
+      return [
+        {
+          description: `เงินประกันห้อง (Security deposit) ${roomDisplay}`,
+          amount: moveInAmounts.depositBaht,
+        },
+      ];
+    }
+    if (isMonthlyBilling(selected)) {
+      return buildLineItemsFromForm(form, roomDisplay, roomPriceBaht);
+    }
+    return null;
+  }, [selected, form, roomDisplay, roomPriceBaht, moveInAmounts]);
+
+  const lineTotalAmount = linePreview
     ? linePreview.reduce((s, i) => s + i.amount, 0)
     : 0;
 
-  const previewTitle =
-    selected === "lease"
-      ? "ตัวอย่างสัญญาเช่า"
-      : selected === "invoice"
-        ? "ตัวอย่างใบแจ้งหนี้"
-        : "ตัวอย่างใบเสร็จรับเงิน";
+  const previewTitle = (() => {
+    switch (selected) {
+      case "lease":
+        return "ตัวอย่างสัญญาเช่า";
+      case "invoice":
+        return "ตัวอย่างใบแจ้งหนี้";
+      case "moveInReceipt":
+        return "ตัวอย่างใบเสร็จแรกเข้า";
+      case "depositReceipt":
+        return "ตัวอย่างใบเสร็จประกันห้อง";
+      default:
+        return "ตัวอย่างใบเสร็จรับเงิน";
+    }
+  })();
 
-  const previewFileName =
-    selected === "lease"
-      ? `สัญญาเช่า-${tenantFileLabel}.pdf`
-      : selected === "invoice"
-        ? `ใบแจ้งหนี้-${tenantFileLabel}.pdf`
-        : `ใบเสร็จ-${tenantFileLabel}.pdf`;
+  const previewFileName = (() => {
+    switch (selected) {
+      case "lease":
+        return `สัญญาเช่า-${tenantFileLabel}.pdf`;
+      case "invoice":
+        return `ใบแจ้งหนี้-${tenantFileLabel}.pdf`;
+      case "moveInReceipt":
+        return `ใบเสร็จแรกเข้า-${tenantFileLabel}.pdf`;
+      case "depositReceipt":
+        return `ใบเสร็จประกันห้อง-${tenantFileLabel}.pdf`;
+      default:
+        return `ใบเสร็จ-${tenantFileLabel}.pdf`;
+    }
+  })();
+
+  const billingMeta = useMemo(
+    () =>
+      leasePrintData
+        ? {
+            building,
+            roomLabel,
+            roomPriceBaht,
+            roomRentCycle,
+            renter: leasePrintData.renter,
+          }
+        : null,
+    [leasePrintData, building, roomLabel, roomPriceBaht, roomRentCycle],
+  );
 
   const previewContent = useMemo(() => {
     if (selected === "lease" && leasePrintData) {
       return <LeaseContractPrintDocument data={leasePrintData} />;
     }
-    if ((selected === "invoice" || selected === "receipt") && leasePrintData) {
-      const data = buildBillingPrintData(selected, form, {
-        building,
-        roomLabel,
-        roomPriceBaht,
-        renter: leasePrintData.renter,
-      });
+    if (!billingMeta) return null;
+    if (selected === "invoice" || selected === "receipt") {
+      const data = buildBillingPrintData(selected, form, billingMeta);
       return <BillingSlipDocument data={data} />;
     }
+    if (selected === "moveInReceipt") {
+      return (
+        <BillingSlipDocument
+          data={buildMoveInReceiptPrintData(form, billingMeta)}
+        />
+      );
+    }
+    if (selected === "depositReceipt") {
+      return (
+        <BillingSlipDocument
+          data={buildDepositReceiptPrintData(form, billingMeta)}
+        />
+      );
+    }
     return null;
-  }, [selected, form, leasePrintData, building, roomLabel, roomPriceBaht]);
+  }, [selected, form, leasePrintData, billingMeta]);
 
   function patchForm(partial: Partial<BillingFormState>) {
     setForm((prev) => ({ ...prev, ...partial }));
@@ -136,13 +229,21 @@ export function RentalDocumentsSection({
       onMissingLeaseData();
       return;
     }
-    if (selected !== "lease") {
-      const id =
-        selected === "invoice" ? form.invoiceId.trim() : form.receiptId.trim();
-      if (!id) {
-        void swalAlert("กรุณาระบุเลขที่เอกสาร", "warning");
-        return;
-      }
+    if (selected === "invoice" && !form.invoiceId.trim()) {
+      void swalAlert("กรุณาระบุเลขที่ใบแจ้งหนี้", "warning");
+      return;
+    }
+    if (selected === "receipt" && !form.receiptId.trim()) {
+      void swalAlert("กรุณาระบุเลขที่ใบเสร็จ", "warning");
+      return;
+    }
+    if (selected === "moveInReceipt" && !form.moveInReceiptId.trim()) {
+      void swalAlert("กรุณาระบุเลขที่ใบเสร็จแรกเข้า", "warning");
+      return;
+    }
+    if (selected === "depositReceipt" && !form.depositReceiptId.trim()) {
+      void swalAlert("กรุณาระบุเลขที่ใบเสร็จประกันห้อง", "warning");
+      return;
     }
     setPreviewOpen(true);
   }
@@ -163,7 +264,7 @@ export function RentalDocumentsSection({
           </p>
         </div>
 
-        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {DOC_OPTIONS.map((opt) => {
             const active = selected === opt.kind;
             return (
@@ -197,7 +298,73 @@ export function RentalDocumentsSection({
           })}
         </div>
 
-        {selected !== "lease" ? (
+        {selected === "lease" ? (
+          <p className="mt-4 rounded-lg border border-dashed border-neutral-200 px-4 py-3 text-left text-xs text-foreground/55 dark:border-white/15">
+            สัญญาเช่าใช้ข้อมูลผู้เช่า ห้อง มิเตอร์ และรายการอุปกรณ์จากระบบ —
+            ต้องกรอกเลขบัตรประชาชนและที่อยู่ให้ครบก่อนพิมพ์
+          </p>
+        ) : isMoveInSlip(selected) ? (
+          <div className="mt-5 space-y-4 rounded-xl border border-neutral-200 bg-neutral-50/60 p-4 dark:border-white/10 dark:bg-white/[0.02]">
+            <p className="text-left text-xs font-semibold uppercase tracking-wide text-foreground/45">
+              ข้อมูล{selected === "moveInReceipt" ? "ใบเสร็จแรกเข้า" : "ใบเสร็จประกันห้อง"}
+            </p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="block text-left text-sm">
+                <span className="font-medium text-foreground">วันที่เอกสาร</span>
+                <input
+                  type="date"
+                  value={form.documentDate}
+                  onChange={(e) => patchForm({ documentDate: e.target.value })}
+                  className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-foreground dark:border-white/15 dark:bg-neutral-900"
+                />
+              </label>
+              <label className="block text-left text-sm">
+                <span className="font-medium text-foreground">
+                  {selected === "moveInReceipt"
+                    ? "เลขที่ใบเสร็จแรกเข้า (RCMI)"
+                    : "เลขที่ใบเสร็จประกัน (RCDP)"}
+                </span>
+                <input
+                  type="text"
+                  value={
+                    selected === "moveInReceipt"
+                      ? form.moveInReceiptId
+                      : form.depositReceiptId
+                  }
+                  onChange={(e) =>
+                    patchForm(
+                      selected === "moveInReceipt"
+                        ? { moveInReceiptId: e.target.value }
+                        : { depositReceiptId: e.target.value },
+                    )
+                  }
+                  className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 font-mono text-sm dark:border-white/15 dark:bg-neutral-900"
+                />
+              </label>
+            </div>
+            <label className="block text-left text-sm">
+              <span className="font-medium text-foreground">หมายเหตุ</span>
+              <textarea
+                rows={2}
+                value={form.note}
+                onChange={(e) => patchForm({ note: e.target.value })}
+                placeholder="ถ้ามี"
+                className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm dark:border-white/15 dark:bg-neutral-900"
+              />
+            </label>
+            {moveInAmounts.depositNote && selected === "depositReceipt" ? (
+              <p className="rounded-lg bg-brand-muted/40 px-3 py-2 text-xs leading-relaxed text-foreground/65 dark:bg-brand/15">
+                {moveInAmounts.depositNote}
+              </p>
+            ) : null}
+            {linePreview && linePreview.length > 0 ? (
+              <LinePreviewSummary
+                linePreview={linePreview}
+                lineTotal={lineTotalAmount}
+              />
+            ) : null}
+          </div>
+        ) : (
           <div className="mt-5 space-y-4 rounded-xl border border-neutral-200 bg-neutral-50/60 p-4 dark:border-white/10 dark:bg-white/[0.02]">
             <p className="text-left text-xs font-semibold uppercase tracking-wide text-foreground/45">
               ข้อมูลใบแจ้งหนี้ / ใบเสร็จ
@@ -406,36 +573,12 @@ export function RentalDocumentsSection({
             </label>
 
             {linePreview && linePreview.length > 0 ? (
-              <div className="rounded-lg border border-brand/20 bg-white p-3 text-left text-sm dark:bg-neutral-900">
-                <p className="text-xs font-semibold text-foreground/50">
-                  สรุปรายการ (ตัวอย่าง)
-                </p>
-                <ul className="mt-2 space-y-1 text-foreground/80">
-                  {linePreview.map((row, i) => (
-                    <li
-                      key={i}
-                      className="flex justify-between gap-3 border-b border-neutral-100 py-1 last:border-0 dark:border-white/5"
-                    >
-                      <span className="min-w-0 flex-1 text-xs leading-snug">
-                        {row.description}
-                      </span>
-                      <span className="shrink-0 tabular-nums font-medium">
-                        {formatLinePreview(row.amount)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-                <p className="mt-2 text-right text-base font-bold tabular-nums text-brand">
-                  รวม {formatLinePreview(lineTotal)} บาท
-                </p>
-              </div>
+              <LinePreviewSummary
+                linePreview={linePreview}
+                lineTotal={lineTotalAmount}
+              />
             ) : null}
           </div>
-        ) : (
-          <p className="mt-4 rounded-lg border border-dashed border-neutral-200 px-4 py-3 text-left text-xs text-foreground/55 dark:border-white/15">
-            สัญญาเช่าใช้ข้อมูลผู้เช่า ห้อง มิเตอร์ และรายการอุปกรณ์จากระบบ —
-            ต้องกรอกเลขบัตรประชาชนและที่อยู่ให้ครบก่อนพิมพ์
-          </p>
         )}
 
         <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -472,5 +615,39 @@ export function RentalDocumentsSection({
         </DocumentPreviewModal>
       ) : null}
     </>
+  );
+}
+
+function LinePreviewSummary({
+  linePreview,
+  lineTotal,
+}: {
+  linePreview: { description: string; amount: number }[];
+  lineTotal: number;
+}) {
+  return (
+    <div className="rounded-lg border border-brand/20 bg-white p-3 text-left text-sm dark:bg-neutral-900">
+      <p className="text-xs font-semibold text-foreground/50">
+        สรุปรายการ (ตัวอย่าง)
+      </p>
+      <ul className="mt-2 space-y-1 text-foreground/80">
+        {linePreview.map((row, i) => (
+          <li
+            key={i}
+            className="flex justify-between gap-3 border-b border-neutral-100 py-1 last:border-0 dark:border-white/5"
+          >
+            <span className="min-w-0 flex-1 text-xs leading-snug">
+              {row.description}
+            </span>
+            <span className="shrink-0 tabular-nums font-medium">
+              {formatLinePreview(row.amount)}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 text-right text-base font-bold tabular-nums text-brand">
+        รวม {formatLinePreview(lineTotal)} บาท
+      </p>
+    </div>
   );
 }

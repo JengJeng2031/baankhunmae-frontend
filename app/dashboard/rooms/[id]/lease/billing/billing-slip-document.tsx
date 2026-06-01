@@ -41,13 +41,23 @@ function SlipCopy({
   copyLabel: "ต้นฉบับ (Original)" | "สำเนา (Copy)";
 }) {
   const title =
-    data.kind === "invoice" ? "ใบแจ้งหนี้ (Invoice)" : "ใบเสร็จรับเงิน (Receipt)";
-  const signerLabel =
-    data.kind === "invoice" ? "ผู้วางบิล" : "ผู้รับเงิน";
+    data.kind === "invoice"
+      ? "ใบแจ้งหนี้ (Invoice)"
+      : "ใบเสร็จรับเงิน (Receipt)";
+  const signerLabel = data.kind === "invoice" ? "ผู้วางบิล" : "ผู้รับเงิน";
+  const slipSubtitle =
+    data.kind === "moveInReceipt"
+      ? "ใบเสร็จแรกเข้า"
+      : data.kind === "depositReceipt"
+        ? "ใบเสร็จเงินประกันห้อง"
+        : null;
 
   return (
     <section className="billing-slip">
       <BillingDocHeader title={title} />
+      {slipSubtitle ? (
+        <p className="billing-slip-subtitle">{slipSubtitle}</p>
+      ) : null}
       <p className="billing-slip-copy-label">{copyLabel}</p>
 
       <div className="billing-slip-grid">

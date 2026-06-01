@@ -52,6 +52,131 @@ export function buildLineItemsFromForm(
   ];
 }
 
+/** เงินประกัน + ค่าเช่าล่วงหน้า (งวดแรก) — สอดคล้องสรุปในหน้าสัญญา */
+export function moveInBillingAmounts(
+  roomPriceBaht: number,
+  rentCycle: "daily" | "monthly",
+): {
+  depositBaht: number;
+  advanceRentBaht: number;
+  depositNote: string | null;
+} {
+  if (rentCycle === "monthly") {
+    return {
+      depositBaht: roomPriceBaht,
+      advanceRentBaht: roomPriceBaht,
+      depositNote: null,
+    };
+  }
+  const oneMonth = roomPriceBaht * 30;
+  return {
+    depositBaht: oneMonth,
+    advanceRentBaht: oneMonth,
+    depositNote: "ห้องรายวัน: คิด 1 เดือน = 30 วัน × ราคาต่อวัน",
+  };
+}
+
+function buildReceiptLikePrintData(
+  kind: "receipt" | "moveInReceipt" | "depositReceipt",
+  form: BillingFormState,
+  meta: {
+    building: RoomBuildingRef;
+    roomLabel: string;
+    lineItems: { description: string; amount: number }[];
+    documentId: string;
+    renter: LeasePrintData["renter"];
+  },
+): BillingPrintData {
+  const totalAmount = lineTotal(meta.lineItems);
+  const docDate = form.documentDate
+    ? new Date(form.documentDate)
+    : new Date();
+
+  return {
+    kind,
+    documentId: meta.documentId,
+    refDocumentId: null,
+    documentDate: formatDocDate(docDate),
+    roomDisplay: formatRoomDisplay(meta.roomLabel, meta.building),
+    customer: {
+      name: `${meta.renter.title}${meta.renter.firstName} ${meta.renter.lastName}`,
+      address: [
+        meta.renter.addressLine,
+        meta.renter.subdistrict && `ต.${meta.renter.subdistrict}`,
+        meta.renter.district && `อ.${meta.renter.district}`,
+        meta.renter.province && `จ.${meta.renter.province}`,
+        meta.renter.postalCode,
+      ]
+        .filter(Boolean)
+        .join(" "),
+      taxId: formatNationalIdCompact(meta.renter.nationalId),
+      phone: meta.renter.phone.trim(),
+    },
+    lineItems: meta.lineItems,
+    totalAmount,
+    totalWords: formatBahtWords(totalAmount),
+    note: form.note.trim(),
+  };
+}
+
+export function buildMoveInReceiptPrintData(
+  form: BillingFormState,
+  meta: {
+    building: RoomBuildingRef;
+    roomLabel: string;
+    roomPriceBaht: number;
+    roomRentCycle: "daily" | "monthly";
+    renter: LeasePrintData["renter"];
+  },
+): BillingPrintData {
+  const roomDisplay = formatRoomDisplay(meta.roomLabel, meta.building);
+  const { advanceRentBaht } = moveInBillingAmounts(
+    meta.roomPriceBaht,
+    meta.roomRentCycle,
+  );
+  return buildReceiptLikePrintData("moveInReceipt", form, {
+    building: meta.building,
+    roomLabel: meta.roomLabel,
+    documentId: form.moveInReceiptId.trim(),
+    renter: meta.renter,
+    lineItems: [
+      {
+        description: `ค่าเช่าล่วงหน้า (Advance rent) ${roomDisplay} — ใบเสร็จแรกเข้า`,
+        amount: advanceRentBaht,
+      },
+    ],
+  });
+}
+
+export function buildDepositReceiptPrintData(
+  form: BillingFormState,
+  meta: {
+    building: RoomBuildingRef;
+    roomLabel: string;
+    roomPriceBaht: number;
+    roomRentCycle: "daily" | "monthly";
+    renter: LeasePrintData["renter"];
+  },
+): BillingPrintData {
+  const roomDisplay = formatRoomDisplay(meta.roomLabel, meta.building);
+  const { depositBaht } = moveInBillingAmounts(
+    meta.roomPriceBaht,
+    meta.roomRentCycle,
+  );
+  return buildReceiptLikePrintData("depositReceipt", form, {
+    building: meta.building,
+    roomLabel: meta.roomLabel,
+    documentId: form.depositReceiptId.trim(),
+    renter: meta.renter,
+    lineItems: [
+      {
+        description: `เงินประกันห้อง (Security deposit) ${roomDisplay}`,
+        amount: depositBaht,
+      },
+    ],
+  });
+}
+
 export function buildBillingPrintData(
   kind: "invoice" | "receipt",
   form: BillingFormState,
@@ -113,6 +238,8 @@ export function defaultBillingFormState(
     documentDate: now.toISOString().slice(0, 10),
     invoiceId: `INV${y}${m}${tail}`,
     receiptId: `RC${y}${m}${tail}`,
+    moveInReceiptId: `RCMI${y}${m}${tail}`,
+    depositReceiptId: `RCDP${y}${m}${tail}`,
     invoiceRefId: `INV${y}${m}${tail}`,
     billingMonth: now.getMonth() + 1,
     billingYear: y,

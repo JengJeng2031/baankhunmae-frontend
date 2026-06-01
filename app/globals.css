@@ -628,6 +628,14 @@ body {
   line-height: 1.1;
 }
 
+.billing-slip-subtitle {
+  text-align: center;
+  font-weight: 700;
+  font-size: 13pt;
+  margin: 0.08rem 0 0;
+  line-height: 1.15;
+}
+
 .billing-slip-copy-label {
   text-align: right;
   font-weight: 700;

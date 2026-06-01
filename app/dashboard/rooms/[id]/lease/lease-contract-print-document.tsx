@@ -332,7 +332,7 @@ export function LeaseContractPrintDocument({ data }: { data: LeasePrintData }) {
           </ul>
         </section>
 
-        <LeaseContractAddendum />
+        <LeaseContractAddendum leaseTermMonths={termMonths} />
 
         <section className="lease-signatures">
           <p className="lease-clause-title">การลงนามในสัญญา</p>
