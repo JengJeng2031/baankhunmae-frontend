@@ -85,6 +85,51 @@ function newClauseSection(
   return { section, body };
 }
 
+/** เริ่มส่วนต่อของข้อ — ใส่ (ต่อ) เฉพาะเมื่อขึ้นหน้าใหม่จริง */
+function beginClauseContinuation(
+  n: string,
+  title: string,
+  hasBodyOnEarlierPage: boolean,
+  getPage: () => HTMLDivElement,
+  newPage: () => void,
+): { section: HTMLElement; body: HTMLDivElement } {
+  const pageBefore = getPage();
+  if (pageBefore.childNodes.length > 0) {
+    newPage();
+  }
+  const continued =
+    hasBodyOnEarlierPage && getPage() !== pageBefore;
+  return newClauseSection(n, title, continued);
+}
+
+/** รวมข้อเดียวกันที่อยู่หน้าเดียว (หลังดึงเนื้อหากลับ) — ตัดหัวข้อ (ต่อ) ซ้ำ */
+function mergeDuplicateClauseSectionsOnPages(pagesHost: HTMLElement): void {
+  for (const inner of pageInners(pagesHost)) {
+    let i = 1;
+    while (i < inner.childNodes.length) {
+      const prev = inner.children[i - 1] as HTMLElement | undefined;
+      const curr = inner.children[i] as HTMLElement | undefined;
+      if (
+        !prev?.classList.contains("lease-clause") ||
+        !curr?.classList.contains("lease-clause") ||
+        prev.dataset.clauseN !== curr.dataset.clauseN ||
+        !prev.dataset.clauseN
+      ) {
+        i += 1;
+        continue;
+      }
+      const prevBody = prev.querySelector(".lease-clause-body");
+      const currBody = curr.querySelector(".lease-clause-body");
+      if (prevBody && currBody) {
+        while (currBody.firstChild) {
+          prevBody.appendChild(currBody.firstChild);
+        }
+      }
+      curr.remove();
+    }
+  }
+}
+
 function distributeAtomic(
   block: HTMLElement,
   measure: HTMLDivElement,
@@ -122,6 +167,18 @@ function distributeClause(
     return;
   }
 
+  /* ข้อ A. — ถ้าหัวข้อ+ข้อ 1 ใส่ท้ายหน้าปัจจุบันไม่ได้ ค่อยขึ้นหน้าใหม่ */
+  if (clause.classList.contains("lease-addendum")) {
+    const firstChunk = srcBody.firstElementChild;
+    if (firstChunk && getPage().childNodes.length > 0) {
+      const probe = newClauseSection(n, title, false);
+      probe.body.appendChild(firstChunk.cloneNode(true));
+      if (!fitsOnPage(getPage(), measure, maxH, probe.section)) {
+        newPage();
+      }
+    }
+  }
+
   let continued = false;
   let hasBodyOnPage = false;
   let { section, body } = newClauseSection(n, title, continued);
@@ -138,10 +195,15 @@ function distributeClause(
         getPage().removeChild(section);
       }
 
-      /* (ต่อ) เฉพาะเมื่อมีเนื้อหาข้อนี้บนหน้าก่อนแล้ว — ไม่ใช่เมื่อย้ายทั้งข้อไปหน้าใหม่ */
-      continued = hasBodyOnPage || body.childNodes.length > 0;
-      if (getPage().childNodes.length > 0) newPage();
-      ({ section, body } = newClauseSection(n, title, continued));
+      const hadBodyOnPage =
+        hasBodyOnPage || body.childNodes.length > 0;
+      ({ section, body } = beginClauseContinuation(
+        n,
+        title,
+        hadBodyOnPage,
+        getPage,
+        newPage,
+      ));
       getPage().appendChild(section);
       body.appendChild(piece);
 
@@ -150,9 +212,13 @@ function distributeClause(
         if (body.childNodes.length === 0) {
           getPage().removeChild(section);
         }
-        continued = hasBodyOnPage || body.childNodes.length > 0;
-        newPage();
-        ({ section, body } = newClauseSection(n, title, continued));
+        ({ section, body } = beginClauseContinuation(
+          n,
+          title,
+          hadBodyOnPage,
+          getPage,
+          newPage,
+        ));
         getPage().appendChild(section);
         body.appendChild(piece);
       }
@@ -203,20 +269,24 @@ export function paginateLeaseSource(
       }
     }
     rebalanceOverflowPages(pagesHost, measure, maxH);
+    mergeDuplicateClauseSectionsOnPages(pagesHost);
   } finally {
     cleanup();
   }
 }
 
-/** ย้ายบล็อกท้ายหน้าที่ล้นไปหน้าถัดไป — กัน overflow:hidden เดิมตัดทิ้ง (เช่น ลายเซ็น) */
-function rebalanceOverflowPages(
-  pagesHost: HTMLElement,
-  measure: HTMLDivElement,
-  maxH: number,
-): void {
-  const inners = Array.from(
+function pageInners(pagesHost: HTMLElement): HTMLDivElement[] {
+  return Array.from(
     pagesHost.querySelectorAll(".lease-print-page-inner"),
   ) as HTMLDivElement[];
+}
+
+/** ย้ายบล็อกท้ายหน้าที่ล้นไปหน้าถัดไป */
+function pushOverflowForward(
+  pagesHost: HTMLElement,
+  maxH: number,
+): void {
+  const inners = pageInners(pagesHost);
 
   for (let i = 0; i < inners.length; i++) {
     const inner = inners[i]!;
@@ -233,4 +303,46 @@ function rebalanceOverflowPages(
       next.insertBefore(moved, next.firstChild);
     }
   }
+}
+
+/**
+ * ดึงบล็อกจากหน้าถัดไปกลับมาถ้ายังมีพื้นที่ว่าง
+ * แก้กรณีข้อ A. ไปหน้าใหม่ทั้งที่หน้าก่อนมีที่เหลือ
+ */
+function pullUnderfilledBackward(pagesHost: HTMLElement, maxH: number): void {
+  let inners = pageInners(pagesHost);
+
+  for (let i = 0; i < inners.length - 1; i++) {
+    const inner = inners[i]!;
+    const next = inners[i + 1];
+    if (!next?.firstChild) continue;
+
+    while (next.firstChild) {
+      const node = next.firstChild!;
+      inner.appendChild(node);
+      if (inner.scrollHeight > maxH + 2) {
+        inner.removeChild(node);
+        next.insertBefore(node, next.firstChild);
+        break;
+      }
+    }
+  }
+
+  inners = pageInners(pagesHost);
+  for (const inner of inners) {
+    if (inner.childNodes.length === 0) {
+      inner.parentElement?.remove();
+    }
+  }
+}
+
+/** ย้ายบล็อกท้ายหน้าที่ล้นไปหน้าถัดไป — กัน overflow แล้วดึงกลับถ้าว่าง */
+function rebalanceOverflowPages(
+  pagesHost: HTMLElement,
+  _measure: HTMLDivElement,
+  maxH: number,
+): void {
+  pushOverflowForward(pagesHost, maxH);
+  pullUnderfilledBackward(pagesHost, maxH);
+  pushOverflowForward(pagesHost, maxH);
 }

@@ -362,13 +362,9 @@ body {
   margin-top: 0.75rem;
 }
 
-.lease-print-document .lease-addendum-heading {
-  font-weight: 700;
-  font-size: 14pt;
-  color: #0b5394;
-  margin: 0.5rem 0 0.35rem;
-  break-after: avoid;
-  page-break-after: avoid;
+.lease-print-document .lease-addendum-intro {
+  break-inside: avoid;
+  page-break-inside: avoid;
 }
 
 .lease-print-document .lease-addendum-subtitle {
