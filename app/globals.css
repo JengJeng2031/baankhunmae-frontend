@@ -358,6 +358,80 @@ body {
   width: 1.1em;
 }
 
+.lease-print-document .lease-addendum {
+  margin-top: 0.75rem;
+}
+
+.lease-print-document .lease-addendum-heading {
+  font-weight: 700;
+  font-size: 14pt;
+  color: #0b5394;
+  margin: 0.5rem 0 0.35rem;
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+.lease-print-document .lease-addendum-subtitle {
+  font-weight: 700;
+  font-size: 13pt;
+  color: #0b5394;
+  margin: 0.35rem 0 0.2rem;
+}
+
+.lease-print-document .lease-addendum-text {
+  margin: 0 0 0.5rem;
+  text-align: justify;
+  font-size: 12pt;
+  line-height: 1.45;
+}
+
+.lease-print-document .lease-addendum-underline {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.lease-print-document .lease-renewal-row {
+  margin: 0.65rem 0 0.85rem;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.lease-print-document .lease-renewal-label {
+  margin: 0 0 0.25rem;
+  font-size: 11pt;
+  font-weight: 600;
+}
+
+.lease-print-document .lease-renewal-grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  border: 1px solid #333;
+  background: #fff;
+}
+
+.lease-print-document .lease-renewal-cell {
+  display: flex;
+  flex-direction: column;
+  min-height: 2.6rem;
+  border: 1px solid #333;
+  margin: -0.5px;
+  background: #fff;
+}
+
+.lease-print-document .lease-renewal-cell-date {
+  flex: 1;
+  min-height: 1.35rem;
+  border-bottom: 1px solid #ccc;
+}
+
+.lease-print-document .lease-renewal-cell-num {
+  text-align: center;
+  font-size: 10pt;
+  font-weight: 600;
+  line-height: 1.2;
+  padding: 0.1rem 0;
+}
+
 .lease-print-document .lease-signatures {
   margin-top: 1.25rem;
   break-inside: avoid;

@@ -19,6 +19,7 @@ import {
 } from "./lease-contract-format";
 import { documentLogoSrc } from "./document-logo";
 import { LeaseClausesRentAndDeposit } from "./lease-clauses-rent-fees";
+import { LeaseContractAddendum } from "./lease-contract-addendum";
 
 export type LeasePrintRenter = {
   title: string;
@@ -330,6 +331,8 @@ export function LeaseContractPrintDocument({ data }: { data: LeasePrintData }) {
             <li>เรียกค่าเสียหายเพิ่มเติมได้หากเกิดความเสียหายเกินประกัน</li>
           </ul>
         </section>
+
+        <LeaseContractAddendum />
 
         <section className="lease-signatures">
           <p className="lease-clause-title">การลงนามในสัญญา</p>
