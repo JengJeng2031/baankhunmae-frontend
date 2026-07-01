@@ -23,6 +23,9 @@ export default async function RenterEditPage({ params }: Props) {
       buildingCode: string;
       buildingName: string;
     };
+    startedAt: string;
+    leaseTermMonths: number;
+    leaseExpectedEndAt: string;
     endedAt: string | null;
     renter: {
       title: string;
@@ -101,6 +104,8 @@ export default async function RenterEditPage({ params }: Props) {
       <RenterEditForm
         roomId={roomId}
         rentalId={rentalId}
+        initialStartedAt={data.startedAt}
+        leaseTermMonths={data.leaseTermMonths}
         initial={{
           ...data.renter,
           title: data.renter.title as "นาย" | "นางสาว" | "นาง",

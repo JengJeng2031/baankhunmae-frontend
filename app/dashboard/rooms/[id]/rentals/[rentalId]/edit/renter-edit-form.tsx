@@ -60,6 +60,8 @@ type ApiVehicle = {
 type Props = {
   roomId: string;
   rentalId: string;
+  initialStartedAt: string;
+  leaseTermMonths: number;
   initial: Initial;
   initialDocuments: StoredImage[];
   initialVehicles: ApiVehicle[];
@@ -105,6 +107,34 @@ function toIsoBirth(i: Initial) {
   return `${String(i.birthYear).padStart(4, "0")}-${String(i.birthMonth).padStart(2, "0")}-${String(i.birthDay).padStart(2, "0")}`;
 }
 
+function toIsoDateFromApi(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
+}
+
+function formatThaiDateFromIsoDate(isoDate: string): string {
+  const d = new Date(`${isoDate}T12:00:00.000Z`);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleDateString("th-TH", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
+/** สอดคล้อง backend leaseExpectedEndAtIso */
+function leaseEndIsoFromStart(isoDate: string, leaseTermMonths: number): string {
+  const d = new Date(`${isoDate}T12:00:00.000Z`);
+  const day = d.getUTCDate();
+  d.setUTCMonth(d.getUTCMonth() + leaseTermMonths);
+  if (d.getUTCDate() !== day) {
+    d.setUTCDate(0);
+  }
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
+}
+
 function normalizeTitle(t: string): TitleTh {
   if (t === "นางสาว" || t === "นาง") return t;
   return "นาย";
@@ -113,6 +143,8 @@ function normalizeTitle(t: string): TitleTh {
 export function RenterEditForm({
   roomId,
   rentalId,
+  initialStartedAt,
+  leaseTermMonths,
   initial,
   initialDocuments,
   initialVehicles,
@@ -122,6 +154,29 @@ export function RenterEditForm({
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   }, []);
+
+  const { minMoveInIso, maxMoveInIso } = useMemo(() => {
+    const min = new Date();
+    min.setFullYear(min.getFullYear() - 10);
+    const max = new Date();
+    max.setFullYear(max.getFullYear() + 2);
+    const fmt = (d: Date) =>
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    return { minMoveInIso: fmt(min), maxMoveInIso: fmt(max) };
+  }, []);
+
+  const [moveInDate, setMoveInDate] = useState(() =>
+    toIsoDateFromApi(initialStartedAt),
+  );
+  const leaseEndPreview = useMemo(
+    () =>
+      moveInDate
+        ? formatThaiDateFromIsoDate(
+            leaseEndIsoFromStart(moveInDate, leaseTermMonths),
+          )
+        : "—",
+    [moveInDate, leaseTermMonths],
+  );
 
   const [title, setTitle] = useState<TitleTh>(normalizeTitle(initial.title));
   const [firstName, setFirstName] = useState(initial.firstName);
@@ -200,6 +255,10 @@ export function RenterEditForm({
   );
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [deletingImageId, setDeletingImageId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setMoveInDate(toIsoDateFromApi(initialStartedAt));
+  }, [initialStartedAt]);
 
   useEffect(() => {
     setExistingDocuments(initialDocuments);
@@ -402,6 +461,9 @@ export function RenterEditForm({
       };
       body.nickname = nickname.trim();
       body.nationality = nationality.trim() || "ไม่ระบุ";
+      if (moveInDate.trim()) {
+        body.startedAt = moveInDate.trim();
+      }
 
       const vehiclesPayload: {
         id?: string;
@@ -723,6 +785,47 @@ export function RenterEditForm({
                 }
                 required
               />
+            </div>
+          </div>
+        </section>
+
+        <section className="space-y-4 rounded-xl border border-brand/25 bg-brand-muted/30 p-4 dark:border-brand/35 dark:bg-brand/10">
+          <h2 className="border-b border-brand/20 pb-2 text-base font-semibold text-foreground dark:border-brand/30">
+            ข้อมูลสัญญาเช่า
+          </h2>
+          <p className="text-xs leading-relaxed text-foreground/60">
+            วันที่เริ่มเข้าพักจะไปแสดงในสัญญาเช่า ใบเสร็จ และวันสิ้นสุดโดยประมาณ
+            (คำนวณจากระยะสัญญา {leaseTermMonths} เดือน)
+          </p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="block text-sm font-semibold text-foreground">
+                วันที่เริ่มเข้าพัก (ค.ศ.)
+              </label>
+              <div className="relative mt-2 max-w-xs">
+                <input
+                  className="renter-date-input w-full rounded-lg border border-neutral-300 bg-white py-2.5 pl-10 pr-3 text-sm text-foreground dark:border-white/10 dark:bg-neutral-900"
+                  type="date"
+                  value={moveInDate}
+                  min={minMoveInIso}
+                  max={maxMoveInIso}
+                  onChange={(e) => setMoveInDate(e.target.value)}
+                  required
+                />
+                <span
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-foreground/50"
+                  aria-hidden
+                >
+                  <i className="fa-solid fa-calendar-days" />
+                </span>
+              </div>
+            </div>
+            <div className="text-sm text-foreground/75">
+              <p className="font-semibold text-foreground">วันสิ้นสุดโดยประมาณ</p>
+              <p className="mt-2 tabular-nums">{leaseEndPreview}</p>
+              <p className="mt-1 text-xs text-foreground/50">
+                อัปเดตอัตโนมัติเมื่อเปลี่ยนวันเข้าพัก
+              </p>
             </div>
           </div>
         </section>
