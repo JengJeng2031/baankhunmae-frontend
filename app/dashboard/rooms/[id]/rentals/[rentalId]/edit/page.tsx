@@ -105,7 +105,7 @@ export default async function RenterEditPage({ params }: Props) {
         roomId={roomId}
         rentalId={rentalId}
         initialStartedAt={data.startedAt}
-        leaseTermMonths={data.leaseTermMonths}
+        initialLeaseTermMonths={data.leaseTermMonths}
         initial={{
           ...data.renter,
           title: data.renter.title as "นาย" | "นางสาว" | "นาง",

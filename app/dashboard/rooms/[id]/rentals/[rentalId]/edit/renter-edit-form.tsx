@@ -57,11 +57,13 @@ type ApiVehicle = {
   photoImages?: StoredImage[];
 };
 
+type LeaseTermMonths = 6 | 12 | 24;
+
 type Props = {
   roomId: string;
   rentalId: string;
   initialStartedAt: string;
-  leaseTermMonths: number;
+  initialLeaseTermMonths: number;
   initial: Initial;
   initialDocuments: StoredImage[];
   initialVehicles: ApiVehicle[];
@@ -135,6 +137,11 @@ function leaseEndIsoFromStart(isoDate: string, leaseTermMonths: number): string 
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
 }
 
+function normalizeLeaseTermMonths(m: number): LeaseTermMonths {
+  if (m === 6 || m === 24) return m;
+  return 12;
+}
+
 function normalizeTitle(t: string): TitleTh {
   if (t === "นางสาว" || t === "นาง") return t;
   return "นาย";
@@ -144,7 +151,7 @@ export function RenterEditForm({
   roomId,
   rentalId,
   initialStartedAt,
-  leaseTermMonths,
+  initialLeaseTermMonths,
   initial,
   initialDocuments,
   initialVehicles,
@@ -167,6 +174,9 @@ export function RenterEditForm({
 
   const [moveInDate, setMoveInDate] = useState(() =>
     toIsoDateFromApi(initialStartedAt),
+  );
+  const [leaseTermMonths, setLeaseTermMonths] = useState<LeaseTermMonths>(() =>
+    normalizeLeaseTermMonths(initialLeaseTermMonths),
   );
   const leaseEndPreview = useMemo(
     () =>
@@ -258,7 +268,8 @@ export function RenterEditForm({
 
   useEffect(() => {
     setMoveInDate(toIsoDateFromApi(initialStartedAt));
-  }, [initialStartedAt]);
+    setLeaseTermMonths(normalizeLeaseTermMonths(initialLeaseTermMonths));
+  }, [initialStartedAt, initialLeaseTermMonths]);
 
   useEffect(() => {
     setExistingDocuments(initialDocuments);
@@ -464,6 +475,7 @@ export function RenterEditForm({
       if (moveInDate.trim()) {
         body.startedAt = moveInDate.trim();
       }
+      body.leaseTermMonths = leaseTermMonths;
 
       const vehiclesPayload: {
         id?: string;
@@ -794,8 +806,8 @@ export function RenterEditForm({
             ข้อมูลสัญญาเช่า
           </h2>
           <p className="text-xs leading-relaxed text-foreground/60">
-            วันที่เริ่มเข้าพักจะไปแสดงในสัญญาเช่า ใบเสร็จ และวันสิ้นสุดโดยประมาณ
-            (คำนวณจากระยะสัญญา {leaseTermMonths} เดือน)
+            วันที่เริ่มเข้าพักและระยะสัญญาจะไปแสดงในสัญญาเช่า ใบเสร็จ
+            และวันสิ้นสุดโดยประมาณ
           </p>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
@@ -824,8 +836,37 @@ export function RenterEditForm({
               <p className="font-semibold text-foreground">วันสิ้นสุดโดยประมาณ</p>
               <p className="mt-2 tabular-nums">{leaseEndPreview}</p>
               <p className="mt-1 text-xs text-foreground/50">
-                อัปเดตอัตโนมัติเมื่อเปลี่ยนวันเข้าพัก
+                อัปเดตอัตโนมัติเมื่อเปลี่ยนวันเข้าพักหรือระยะสัญญา
               </p>
+            </div>
+            <div className="sm:col-span-2">
+              <span className="block text-sm font-semibold text-foreground">
+                ระยะสัญญาเช่า
+              </span>
+              <p className="mt-1 text-[11px] text-foreground/50">
+                เลือก 6 / 12 / 24 เดือน — ใช้ในสัญญาเช่าและข้อต่อสัญญา
+              </p>
+              <div className="mt-3 flex flex-wrap gap-3">
+                {([6, 12, 24] as const).map((m) => (
+                  <label
+                    key={m}
+                    className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
+                      leaseTermMonths === m
+                        ? "border-brand bg-brand/15 text-foreground dark:bg-brand/25"
+                        : "border-neutral-200 bg-white text-foreground/80 hover:border-brand/40 dark:border-white/15 dark:bg-neutral-900"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="leaseTermMonths"
+                      className="accent-brand"
+                      checked={leaseTermMonths === m}
+                      onChange={() => setLeaseTermMonths(m)}
+                    />
+                    {m} เดือน
+                  </label>
+                ))}
+              </div>
             </div>
           </div>
         </section>
