@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { FontAwesomeIcon } from "@/components/font-awesome-icon";
 
 export type DashboardBackLinkProps = {
   href: string;
@@ -40,7 +41,7 @@ export function DashboardBackLink({
         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand/15 text-brand transition-[transform,background-color] duration-200 group-hover:-translate-x-0.5 group-hover:bg-brand/25 dark:bg-brand/20 dark:group-hover:bg-brand/30"
         aria-hidden
       >
-        <i className="fa-solid fa-arrow-left text-[0.85rem]" />
+        <FontAwesomeIcon icon="fa-arrow-left" className="text-[0.85rem]" />
       </span>
       <span className="min-w-0 text-left">
         <span className="block text-sm font-semibold leading-tight text-foreground">

@@ -1,5 +1,6 @@
 "use client";
 
+import { LeaseTermMonthsPicker } from "@/components/lease-term-months-picker";
 import { useMemo, useRef, useState } from "react";
 import { clientAuthHeaders } from "@/lib/client-auth-headers";
 import { getClientBackendUrl } from "@/lib/client-backend";
@@ -76,7 +77,7 @@ export function RenterForm({ roomId }: Props) {
   }, []);
 
   const [moveInDate, setMoveInDate] = useState(todayIsoDate);
-  const [leaseTermMonths, setLeaseTermMonths] = useState<6 | 12 | 24>(12);
+  const [leaseTermMonths, setLeaseTermMonths] = useState(12);
 
   const { minMoveInIso, maxMoveInIso } = useMemo(() => {
     const min = new Date();
@@ -486,28 +487,14 @@ export function RenterForm({ roomId }: Props) {
                 ระยะสัญญาเช่า
               </span>
               <p className="mt-1 text-[11px] text-foreground/50">
-                เลือก 6 / 12 / 24 เดือน (ระบบใช้คำนวณวันสิ้นสุดสัญญาโดยประมาณ)
+                เลือก 1–5 เดือน หรือ 6 / 12 / 24 เดือน — หรือกำหนดจำนวนเดือนเอง
               </p>
-              <div className="mt-3 flex flex-wrap gap-3">
-                {([6, 12, 24] as const).map((m) => (
-                  <label
-                    key={m}
-                    className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
-                      leaseTermMonths === m
-                        ? "border-brand bg-brand/15 text-foreground dark:bg-brand/25"
-                        : "border-neutral-200 bg-white text-foreground/80 hover:border-brand/40 dark:border-white/15 dark:bg-neutral-900"
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="leaseTermMonths"
-                      className="accent-brand"
-                      checked={leaseTermMonths === m}
-                      onChange={() => setLeaseTermMonths(m)}
-                    />
-                    {m} เดือน
-                  </label>
-                ))}
+              <div className="mt-3">
+                <LeaseTermMonthsPicker
+                  value={leaseTermMonths}
+                  onChange={setLeaseTermMonths}
+                  radioName="leaseTermMonthsNew"
+                />
               </div>
             </div>
           </div>

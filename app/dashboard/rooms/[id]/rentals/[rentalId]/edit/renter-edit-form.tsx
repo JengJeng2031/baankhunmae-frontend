@@ -1,5 +1,7 @@
 "use client";
 
+import { LeaseTermMonthsPicker } from "@/components/lease-term-months-picker";
+import { clampLeaseTermMonths } from "@/lib/lease-term";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { clientAuthHeaders } from "@/lib/client-auth-headers";
@@ -56,8 +58,6 @@ type ApiVehicle = {
   remoteCode?: string | null;
   photoImages?: StoredImage[];
 };
-
-type LeaseTermMonths = 6 | 12 | 24;
 
 type Props = {
   roomId: string;
@@ -137,11 +137,6 @@ function leaseEndIsoFromStart(isoDate: string, leaseTermMonths: number): string 
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
 }
 
-function normalizeLeaseTermMonths(m: number): LeaseTermMonths {
-  if (m === 6 || m === 24) return m;
-  return 12;
-}
-
 function normalizeTitle(t: string): TitleTh {
   if (t === "นางสาว" || t === "นาง") return t;
   return "นาย";
@@ -175,8 +170,8 @@ export function RenterEditForm({
   const [moveInDate, setMoveInDate] = useState(() =>
     toIsoDateFromApi(initialStartedAt),
   );
-  const [leaseTermMonths, setLeaseTermMonths] = useState<LeaseTermMonths>(() =>
-    normalizeLeaseTermMonths(initialLeaseTermMonths),
+  const [leaseTermMonths, setLeaseTermMonths] = useState(() =>
+    clampLeaseTermMonths(initialLeaseTermMonths),
   );
   const leaseEndPreview = useMemo(
     () =>
@@ -268,7 +263,7 @@ export function RenterEditForm({
 
   useEffect(() => {
     setMoveInDate(toIsoDateFromApi(initialStartedAt));
-    setLeaseTermMonths(normalizeLeaseTermMonths(initialLeaseTermMonths));
+    setLeaseTermMonths(clampLeaseTermMonths(initialLeaseTermMonths));
   }, [initialStartedAt, initialLeaseTermMonths]);
 
   useEffect(() => {
@@ -844,28 +839,14 @@ export function RenterEditForm({
                 ระยะสัญญาเช่า
               </span>
               <p className="mt-1 text-[11px] text-foreground/50">
-                เลือก 6 / 12 / 24 เดือน — ใช้ในสัญญาเช่าและข้อต่อสัญญา
+                เลือก 1–5 เดือน หรือ 6 / 12 / 24 เดือน — หรือกำหนดจำนวนเดือนเอง
               </p>
-              <div className="mt-3 flex flex-wrap gap-3">
-                {([6, 12, 24] as const).map((m) => (
-                  <label
-                    key={m}
-                    className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
-                      leaseTermMonths === m
-                        ? "border-brand bg-brand/15 text-foreground dark:bg-brand/25"
-                        : "border-neutral-200 bg-white text-foreground/80 hover:border-brand/40 dark:border-white/15 dark:bg-neutral-900"
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="leaseTermMonths"
-                      className="accent-brand"
-                      checked={leaseTermMonths === m}
-                      onChange={() => setLeaseTermMonths(m)}
-                    />
-                    {m} เดือน
-                  </label>
-                ))}
+              <div className="mt-3">
+                <LeaseTermMonthsPicker
+                  value={leaseTermMonths}
+                  onChange={setLeaseTermMonths}
+                  radioName="leaseTermMonthsEdit"
+                />
               </div>
             </div>
           </div>

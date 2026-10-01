@@ -1,32 +1,11 @@
+import { leaseRenewalPeriodLabels } from "@/lib/lease-term";
+
 /** ส่วน «เพิ่มเติม สัญญาเช่า» ท้ายสัญญา — การต่อสัญญาและตารางบันทึกรายเดือน */
 
 /** แถวตารางบันทึกต่อสัญญา — เช่าต่อปีที่ 2–6 (5 แถว) */
 const RENEWAL_TRACK_ROWS = [2, 3, 4, 5, 6] as const;
 
 const RENEWAL_GRID_MONTHS = 12;
-
-/** ข้อความระยะต่อสัญญา — ตามระยะสัญญาหลัก (6 / 12 / 24 เดือน) */
-function renewalPeriodLabels(leaseTermMonths: number) {
-  if (leaseTermMonths === 6) {
-    return {
-      extendOnce: "6 เดือน",
-      eachRenewal: "6 เดือน",
-      periodDetail: "6 เดือน",
-    };
-  }
-  if (leaseTermMonths === 24) {
-    return {
-      extendOnce: "2 ปี",
-      eachRenewal: "2 ปี",
-      periodDetail: "24 เดือน",
-    };
-  }
-  return {
-    extendOnce: "1 ปี",
-    eachRenewal: "1 ปี",
-    periodDetail: "12 เดือน",
-  };
-}
 
 function RenewalTrackRow({ yearNo }: { yearNo: number }) {
   return (
@@ -49,7 +28,7 @@ function RenewalTrackRow({ yearNo }: { yearNo: number }) {
 type Props = { leaseTermMonths: number };
 
 export function LeaseContractAddendum({ leaseTermMonths }: Props) {
-  const period = renewalPeriodLabels(leaseTermMonths);
+  const period = leaseRenewalPeriodLabels(leaseTermMonths);
 
   return (
     <section
