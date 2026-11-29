@@ -4,11 +4,9 @@ import type { ReactNode } from "react";
 import { useLayoutEffect, useRef } from "react";
 import { paginateLeaseSource } from "./lease-paginate";
 import {
-  LEASE_INVENTORY_CHECKLIST,
   LEASE_LANDLORD,
   LEASE_PLACE_NAME,
   LEASE_PROPERTY_ADDRESS,
-  inventoryItemChecked,
 } from "./lease-contract-constants";
 import {
   formatMeterReading,
@@ -20,6 +18,12 @@ import {
 import { documentLogoSrc } from "./document-logo";
 import { LeaseClausesRentAndDeposit } from "./lease-clauses-rent-fees";
 import { LeaseContractAddendum } from "./lease-contract-addendum";
+
+export type LeaseInventoryItem = {
+  name: string;
+  quantity: number;
+  note: string | null;
+};
 
 export type LeasePrintRenter = {
   title: string;
@@ -43,7 +47,7 @@ export type LeasePrintData = {
   waterMeterOnMoveIn: number | null;
   electricMeterOnMoveIn: number | null;
   renter: LeasePrintRenter;
-  inventoryNames: string[];
+  inventoryItems: LeaseInventoryItem[];
 };
 
 function Clause({
@@ -143,7 +147,7 @@ export function LeaseContractPrintDocument({ data }: { data: LeasePrintData }) {
     ? formatThaiShortDate(data.leaseExpectedEndAt)
     : "—";
   const termMonths = data.leaseTermMonths;
-  const inventoryNames = data.inventoryNames;
+  const inventoryItems = data.inventoryItems;
 
   useLayoutEffect(() => {
     const source = sourceRef.current;
@@ -287,22 +291,18 @@ export function LeaseContractPrintDocument({ data }: { data: LeasePrintData }) {
         </Clause>
 
         <Clause n={15} title="ทรัพย์สินภายในห้อง">
-          <ul className="lease-checklist">
-            {LEASE_INVENTORY_CHECKLIST.map((item) => {
-              const checked = inventoryItemChecked(
-                inventoryNames,
-                item.keywords,
-              );
-              return (
-                <li key={item.label}>
-                  <span className="lease-check" aria-hidden>
-                    {checked ? "☑" : "☐"}
-                  </span>{" "}
-                  {item.label}
+          {inventoryItems.length === 0 ? (
+            <p>—</p>
+          ) : (
+            <ul className="lease-dash-list">
+              {inventoryItems.map((item, i) => (
+                <li key={`${item.name}-${i}`}>
+                  {item.name} จำนวน {item.quantity}
+                  {item.note?.trim() ? ` (${item.note.trim()})` : ""}
                 </li>
-              );
-            })}
-          </ul>
+              ))}
+            </ul>
+          )}
         </Clause>
 
         <section className="lease-clause">

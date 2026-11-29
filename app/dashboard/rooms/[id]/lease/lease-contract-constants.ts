@@ -14,37 +14,6 @@ export const LEASE_PLACE_NAME = "บ้านคุณแม่";
 /** สีหัวข้อข้อ 1–15 ตามแบบฟอร์ม */
 export const LEASE_CLAUSE_TITLE_COLOR = "#0b5394";
 
-/** รายการทรัพย์สินมาตรฐานในข้อ 15 — จับคู่จากชื่อในระบบครุภัณฑ์ */
-export const LEASE_INVENTORY_CHECKLIST: {
-  label: string;
-  keywords: string[];
-}[] = [
-  { label: "เตียง", keywords: ["เตียง"] },
-  { label: "ที่นอน", keywords: ["ที่นอน", " mattress"] },
-  {
-    label: "ตู้เสื้อผ้า + โต๊ะเครื่องแป้ง",
-    keywords: ["ตู้เสื้อผ้า", "โต๊ะเครื่องแป้ง", "เครื่องแป้ง"],
-  },
-  { label: "แอร์", keywords: ["แอร์", "เครื่องปรับอากาศ", " air"] },
-  { label: "พัดลม", keywords: ["พัดลม"] },
-  { label: "เครื่องทำน้ำอุ่น", keywords: ["น้ำอุ่น", "เครื่องทำน้ำ"] },
-  {
-    label: "ผ้าม่าน + ผ้ารองกันเปื้อน",
-    keywords: ["ผ้าม่าน", "ผ้ารอง", "รองกันเปื้อน"],
-  },
-  { label: "ตู้เย็น Haier ขนาด 5.3 คิว", keywords: ["ตู้เย็น", "ตู้ปรับอากาศ"] },
-];
-
-export function inventoryItemChecked(
-  inventoryNames: string[],
-  keywords: string[],
-): boolean {
-  const normalized = inventoryNames.map((n) => n.toLowerCase());
-  return keywords.some((kw) =>
-    normalized.some((name) => name.includes(kw.toLowerCase())),
-  );
-}
-
 /** อัตราค่าเช่า/ประกันในข้อ 3–4 สัญญา (ค่าคงที่ — แก้ที่นี่เมื่อปรับราคา) */
 export type LeaseFeeTier = {
   label: string;

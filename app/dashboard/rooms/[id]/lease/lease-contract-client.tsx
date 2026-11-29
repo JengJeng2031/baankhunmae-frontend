@@ -3,7 +3,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import type { LeasePrintData } from "./lease-contract-print-document";
+import type {
+  LeaseInventoryItem,
+  LeasePrintData,
+} from "./lease-contract-print-document";
 import { RentalDocumentsSection } from "./billing/rental-documents-section";
 import { DashboardBackLink } from "@/components/dashboard-back-link";
 import { FontAwesomeIcon } from "@/components/font-awesome-icon";
@@ -253,7 +256,7 @@ function buildLeasePrintData(
   rental: LeaseRental,
   building: { id: string; code: string; name: string },
   roomLabel: string,
-  inventoryNames: string[],
+  inventoryItems: LeaseInventoryItem[],
 ): LeasePrintData | null {
   const r = rental.renter;
   if (
@@ -278,7 +281,7 @@ function buildLeasePrintData(
     leaseExpectedEndAt: rental.leaseExpectedEndAt,
     waterMeterOnMoveIn: rental.waterMeterOnMoveIn,
     electricMeterOnMoveIn: rental.electricMeterOnMoveIn,
-    inventoryNames,
+    inventoryItems,
     renter: {
       title: r.title,
       firstName: r.firstName,
@@ -420,7 +423,7 @@ export function LeaseContractClient({
   roomLabel,
   roomPriceBaht,
   roomRentCycle,
-  inventoryNames,
+  inventoryItems,
   rentals,
 }: {
   roomId: string;
@@ -428,7 +431,7 @@ export function LeaseContractClient({
   roomLabel: string;
   roomPriceBaht: number;
   roomRentCycle: "daily" | "monthly";
-  inventoryNames: string[];
+  inventoryItems: LeaseInventoryItem[];
   rentals: LeaseRental[];
 }) {
   const depositCalc = depositOneMonthBaht(roomPriceBaht, roomRentCycle);
@@ -472,7 +475,7 @@ export function LeaseContractClient({
           rental,
           building,
           roomLabel,
-          inventoryNames,
+          inventoryItems,
         );
 
         return (

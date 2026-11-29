@@ -16,11 +16,19 @@ export default async function RoomLeasePage({ params }: Props) {
     label: string;
     priceBaht: number;
     rentCycle: "daily" | "monthly";
-    inventoryItems: { name: string }[];
+    inventoryItems: {
+      name: string;
+      quantity: number;
+      note: string | null;
+    }[];
     activeRentals: RenterCardRental[];
   };
 
-  const inventoryNames = (room.inventoryItems ?? []).map((it) => it.name);
+  const inventoryItems = (room.inventoryItems ?? []).map((it) => ({
+    name: it.name,
+    quantity: it.quantity,
+    note: it.note ?? null,
+  }));
 
   const rentals = (room.activeRentals ?? []).map((r) => ({
     ...r,
@@ -48,7 +56,7 @@ export default async function RoomLeasePage({ params }: Props) {
         roomLabel={room.label}
         roomPriceBaht={room.priceBaht}
         roomRentCycle={room.rentCycle}
-        inventoryNames={inventoryNames}
+        inventoryItems={inventoryItems}
         rentals={rentals}
       />
     </div>
