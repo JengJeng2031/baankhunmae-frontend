@@ -1,12 +1,14 @@
 /** เลขที่อยู่รวม (ทุกห้องใช้ 261) — แยกห้องด้วย (อาคารX/ห้องY) */
 export const ROOM_ADDRESS_PREFIX = "261";
 
-/** อาคาร 1 ห้อง 1–4 เป็นรายวัน — ไม่แสดง 261/n บนแผนผัง */
-export const BUILDING1_DAILY_ROOM_COUNT = 4;
-
 export type RoomBuildingRef = { id: string; code: string };
 
-/** suffix 261/n สำหรับแสดงผล — เริ่ม /4 ที่ อาคาร1/ห้อง5 ถึง /19 ที่ อาคาร2/ห้อง10 */
+/**
+ * suffix 261/n สำหรับแสดงผล
+ * อาคาร1/ห้อง1 = 261 (ไม่มี /n)
+ * อาคาร1/ห้อง2 = 261/1 … อาคาร1/ห้อง10 = 261/9
+ * อาคาร2/ห้อง1 = 261/10 … อาคาร2/ห้อง10 = 261/19
+ */
 export function roomDisplaySuffixFromLabel(
   buildingId: string,
   label: string,
@@ -14,7 +16,7 @@ export function roomDisplaySuffixFromLabel(
   const roomNo = roomNumberInBuildingFromLabel(buildingId, label);
   if (roomNo == null) return null;
   if (buildingId === "b1") {
-    if (roomNo <= BUILDING1_DAILY_ROOM_COUNT) return null;
+    if (roomNo === 1) return null;
     if (roomNo <= 10) return roomNo - 1;
   }
   if (buildingId === "b2" && roomNo >= 1 && roomNo <= 10) {
@@ -78,7 +80,7 @@ export function roomNumberInBuildingFromLabel(
   return legacyRoomNumberInBuilding(buildingId, trimmed);
 }
 
-export const LEASE_ROOM_SUFFIX_MIN = 4;
+export const LEASE_ROOM_SUFFIX_MIN = 1;
 export const LEASE_ROOM_SUFFIX_MAX = 19;
 
 export function formatLeaseRoomNumber(suffix: number): string {
@@ -110,7 +112,7 @@ export function formatLeaseRoomNumberForRoom(
   return label.trim();
 }
 
-/** ข้อความห้องบนสัญญา — เช่น `261/4 (อาคาร1/ห้อง5)` หรือ `261 (อาคาร1/ห้อง1)` */
+/** ข้อความห้องบนสัญญา — เช่น `261/1 (อาคาร1/ห้อง2)` หรือ `261 (อาคาร1/ห้อง1)` */
 export function formatLeaseRoomLabelForContract(
   buildingId: string,
   label: string,
@@ -120,8 +122,8 @@ export function formatLeaseRoomLabelForContract(
 }
 
 /**
- * แผนผังและทั่วระบบ — รายวัน: `261 (อาคาร1/ห้อง1)`
- * รายเดือน: `261/4 (อาคาร1/ห้อง5)` … `261/19 (อาคาร2/ห้อง10)`
+ * แผนผังและทั่วระบบ — ห้อง 1: `261 (อาคาร1/ห้อง1)`
+ * ห้อง 2 เป็นต้นไป: `261/1 (อาคาร1/ห้อง2)` … `261/19 (อาคาร2/ห้อง10)`
  */
 export function formatRoomAddressDisplay(
   label: string,
