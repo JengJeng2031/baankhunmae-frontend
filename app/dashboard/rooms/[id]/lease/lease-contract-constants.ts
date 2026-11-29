@@ -33,6 +33,11 @@ export const LEASE_FEE_TIERS = {
     monthlyRentBaht: 4500,
     depositBaht: 4500,
   },
+  airFurnSpecialFridge: {
+    label: "ห้องแอร์+เฟอร์นิเจอร์(พิเศษ)+ตู้เย็น",
+    monthlyRentBaht: 5000,
+    depositBaht: 5000,
+  },
   fan: { label: "ห้องพัดลม", monthlyRentBaht: 2500, depositBaht: 2500 },
   fanFurn: {
     label: "ห้องพัดลม+เฟอร์นิเจอร์",

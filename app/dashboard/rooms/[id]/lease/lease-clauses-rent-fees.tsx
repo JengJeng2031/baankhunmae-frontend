@@ -28,7 +28,8 @@ function Clause({
   );
 }
 
-const { air, airFurn, airFurnFridge, fan, fanFurn } = LEASE_FEE_TIERS;
+const { air, airFurn, airFurnFridge, airFurnSpecialFridge, fan, fanFurn } =
+  LEASE_FEE_TIERS;
 
 /** ข้อ 3–4 สัญญาเช่า — อัตราคงที่ตาม LEASE_FEE_TIERS */
 export function LeaseClausesRentAndDeposit() {
@@ -39,7 +40,9 @@ export function LeaseClausesRentAndDeposit() {
           ค่าเช่า {air.label} เดือนละ {formatLeaseBaht(air.monthlyRentBaht)} บ.{" "}
           {airFurn.label} เดือนละ {formatLeaseBaht(airFurn.monthlyRentBaht)} บ.{" "}
           {airFurnFridge.label} เดือนละ{" "}
-          {formatLeaseBaht(airFurnFridge.monthlyRentBaht)} บ. /{fan.label} เดือนละ{" "}
+          {formatLeaseBaht(airFurnFridge.monthlyRentBaht)} บ.{" "}
+          {airFurnSpecialFridge.label} เดือนละ{" "}
+          {formatLeaseBaht(airFurnSpecialFridge.monthlyRentBaht)} บ. /{fan.label} เดือนละ{" "}
           {formatLeaseBaht(fan.monthlyRentBaht)} บ. {fanFurn.label}{" "}
           {formatLeaseBaht(fanFurn.monthlyRentBaht)} บ. ต้องชำระไม่เกินวันที่ 5
           ของทุกเดือน หากเกินกำหนดคิดค่าปรับวันละ 100 บาท หากค้างชำระเกิน 15 วัน
@@ -53,7 +56,9 @@ export function LeaseClausesRentAndDeposit() {
           1.เงินประกันความเสียหาย จำนวน {air.label}{" "}
           {formatLeaseBaht(air.depositBaht)} บ. {airFurn.label}{" "}
           {formatLeaseBaht(airFurn.depositBaht)} บ. {airFurnFridge.label}{" "}
-          {formatLeaseBaht(airFurnFridge.depositBaht)} บ. /{fan.label}{" "}
+          {formatLeaseBaht(airFurnFridge.depositBaht)} บ.{" "}
+          {airFurnSpecialFridge.label}{" "}
+          {formatLeaseBaht(airFurnSpecialFridge.depositBaht)} บ. /{fan.label}{" "}
           {formatLeaseBaht(fan.depositBaht)} บ. {fanFurn.label}{" "}
           {formatLeaseBaht(fanFurn.depositBaht)} บ.(เท่ากับค่าเช่า1เดือน)
         </p>
@@ -61,7 +66,9 @@ export function LeaseClausesRentAndDeposit() {
           2.ค่าเช่าล่วงหน้า จำนวน {air.label}{" "}
           {formatLeaseBaht(air.monthlyRentBaht)} บ. {airFurn.label}{" "}
           {formatLeaseBaht(airFurn.monthlyRentBaht)} บ. {airFurnFridge.label}{" "}
-          {formatLeaseBaht(airFurnFridge.monthlyRentBaht)} บ. /{fan.label}{" "}
+          {formatLeaseBaht(airFurnFridge.monthlyRentBaht)} บ.{" "}
+          {airFurnSpecialFridge.label}{" "}
+          {formatLeaseBaht(airFurnSpecialFridge.monthlyRentBaht)} บ. /{fan.label}{" "}
           {formatLeaseBaht(fan.monthlyRentBaht)} บ. {fanFurn.label}{" "}
           {formatLeaseBaht(fanFurn.monthlyRentBaht)} บ. (สำหรับเดือนแรก)
         </p>
@@ -70,7 +77,9 @@ export function LeaseClausesRentAndDeposit() {
           {formatLeaseBaht(leaseMoveInTotalBaht(air))} บ. {airFurn.label}{" "}
           {formatLeaseBaht(leaseMoveInTotalBaht(airFurn))} บ.{" "}
           {airFurnFridge.label}{" "}
-          {formatLeaseBaht(leaseMoveInTotalBaht(airFurnFridge))} บ. /{fan.label}{" "}
+          {formatLeaseBaht(leaseMoveInTotalBaht(airFurnFridge))} บ.{" "}
+          {airFurnSpecialFridge.label}{" "}
+          {formatLeaseBaht(leaseMoveInTotalBaht(airFurnSpecialFridge))} บ. /{fan.label}{" "}
           {formatLeaseBaht(leaseMoveInTotalBaht(fan))} บ. {fanFurn.label}{" "}
           {formatLeaseBaht(leaseMoveInTotalBaht(fanFurn))} บาท เงินประกันใช้ค้ำประกัน
         </p>
